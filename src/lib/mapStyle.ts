@@ -22,7 +22,12 @@ const COMMON = {
   // Les icônes de monuments n'ont que des noms anglais (« Eiffel Tower ») : on garde les libellés classiques, en français
   showLandmarkIcons: false,
   showLandmarkIconLabels: false,
-  show3dObjects: true,
+  // Carte vue du dessus (ni inclinaison ni rotation) : le relief 3D ne se verrait pas et coûte cher sur téléphone
+  show3dObjects: false,
+  show3dBuildings: false,
+  show3dTrees: false,
+  show3dLandmarks: false,
+  showPedestrianRoads: false,
 };
 
 /** Réglages du fond par thème (noms des propriétés du style Standard). */

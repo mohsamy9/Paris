@@ -94,6 +94,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
       mapboxAccessToken={MAPBOX_TOKEN}
       mapStyle={MAP_STYLE}
       projection="mercator"
+      performanceMetricsCollection={false}
       language="fr"
       config={{ basemap: BASEMAP[theme] }}
       style={{ position: "absolute", inset: 0 }}

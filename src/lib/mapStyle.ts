@@ -14,19 +14,21 @@ export const MAP_FONT = ["Montserrat SemiBold", "Open Sans Bold", "Noto Sans Reg
 const NIGHT = {
   land: "#07071a",
   residential: "#09091f",
-  park: "#0b1726",
-  water: "#141a5c",
-  waterway: "#1d2586",
+  park: "#0e2a26",
+  water: "#1a2276",
+  waterway: "#26309c",
   building: "#0f0f28",
   buildingTop: "#14143a",
   casing: "#0a0a20",
-  minor: "#191a3b",
-  major: "#24285a",
-  motorway: "#30358a",
+  minor: "#1c1d44",
+  major: "#2e3378",
+  motorway: "#3d44a8",
   rail: "#17173a",
   border: "#23266a",
-  roadLabel: "#8e91c9",
-  placeLabel: "#c5c8f7",
+  roadLabel: "#b4b7e6",
+  placeLabel: "#dcdeff",
+  quarterLabel: "#9fa3ff",
+  parkLabel: "#7fcfa8",
   halo: "#07071a",
 };
 
@@ -61,9 +63,25 @@ function night(l: LayerSpecification) {
   }
   if (l.type === "symbol") {
     paint(l, "text-halo-color", NIGHT.halo);
-    paint(l, "text-color", /roadname|water/.test(id) ? NIGHT.roadLabel : NIGHT.placeLabel);
+    paint(
+      l,
+      "text-color",
+      /park/.test(id) ? NIGHT.parkLabel : /suburb|hamlet/.test(id) ? NIGHT.quarterLabel : /roadname|water/.test(id) ? NIGHT.roadLabel : NIGHT.placeLabel,
+    );
   }
 }
+
+/** Plus d'indications sur téléphone : quartiers, rues, parcs visibles plus tôt et en plus gros. */
+const DENSER: Record<string, { minzoom: number; size: unknown }> = {
+  place_suburbs: { minzoom: 11.5, size: ["interpolate", ["linear"], ["zoom"], 11.5, 11, 13, 13, 15, 15] },
+  place_hamlet: { minzoom: 13, size: ["interpolate", ["linear"], ["zoom"], 13, 10.5, 15, 12.5] },
+  roadname_major: { minzoom: 12.5, size: ["interpolate", ["linear"], ["zoom"], 13, 10.5, 16, 13] },
+  roadname_pri: { minzoom: 12.8, size: ["interpolate", ["linear"], ["zoom"], 13, 10.5, 16, 13] },
+  roadname_sec: { minzoom: 13.8, size: ["interpolate", ["linear"], ["zoom"], 14, 10.5, 16, 12.5] },
+  roadname_minor: { minzoom: 14.8, size: ["interpolate", ["linear"], ["zoom"], 15, 10, 17, 12] },
+  poi_park: { minzoom: 13.5, size: ["interpolate", ["linear"], ["zoom"], 13.5, 10.5, 16, 12.5] },
+  poi_stadium: { minzoom: 14.5, size: 10.5 },
+};
 
 /** Remplace les noms anglais par les noms français dans une expression de libellé. */
 function frenchify(expr: unknown): unknown {
@@ -75,8 +93,18 @@ export async function loadStyle(theme: Theme): Promise<StyleSpecification> {
   const res = await fetch(STYLE_URL[theme]);
   if (!res.ok) throw new Error(`style ${res.status}`);
   const style = (await res.json()) as StyleSpecification;
-  style.layers = style.layers.filter((l) => !/^poi_stadium|housenumber/.test(l.id));
+  style.layers = style.layers.filter((l) => !/housenumber/.test(l.id));
   for (const l of style.layers) {
+    const d = DENSER[l.id];
+    if (d && l.type === "symbol") {
+      l.minzoom = d.minzoom;
+      (l.layout as Record<string, unknown>)["text-size"] = d.size;
+      if (l.id.startsWith("poi_")) {
+        const f = (l as { filter?: unknown[] }).filter;
+        // on garde le filtre de genre, sans la condition de zoom minimum interne
+        if (Array.isArray(f) && f[0] === "all") (l as { filter?: unknown }).filter = f[1];
+      }
+    }
     if (theme === "dark") night(l);
     if (l.type === "symbol" && l.layout?.["text-field"]) {
       (l.layout as Record<string, unknown>)["text-field"] = frenchify(l.layout["text-field"]);

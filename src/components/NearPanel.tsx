@@ -1,10 +1,6 @@
-import { useEffect, useState } from "react";
-import { Hand, Loader2, LocateFixed, MapPin, Search, TrainFront } from "lucide-react";
+import { Hand, Loader2, LocateFixed, MapPin } from "lucide-react";
 import type { Place } from "../data/types";
-import {
-  inAppBrowser, loadStations, platform, searchAddresses, searchStations,
-  type GeoError, type MyPosition, type Suggestion,
-} from "../lib/geo";
+import { inAppBrowser, platform, type GeoError, type MyPosition } from "../lib/geo";
 import { distance } from "../lib/utils";
 import { Row } from "./AddressesPanel";
 
@@ -16,13 +12,12 @@ type Props = {
   me: MyPosition | null;
   places: Place[];
   onRetry: () => void;
-  onManual: (s: Suggestion) => void;
   onPickOnMap: () => void;
   onChange: () => void;
   onSelect: (id: string) => void;
 };
 
-export function NearPanel({ state, error, me, places, onRetry, onManual, onPickOnMap, onChange, onSelect }: Props) {
+export function NearPanel({ state, error, me, places, onRetry, onPickOnMap, onChange, onSelect }: Props) {
   if (state === "locating") {
     return (
       <p className="flex items-center gap-2 px-4 pb-6 text-[14px] font-semibold text-[var(--ink-2)]">
@@ -62,7 +57,6 @@ export function NearPanel({ state, error, me, places, onRetry, onManual, onPickO
 
   return (
     <div className="space-y-3 px-4 pb-5">
-      <PlaceSearch onPick={onManual} />
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -102,9 +96,8 @@ function LocationHelp({ error }: { error: GeoError }) {
       <Help title="La localisation est bloquée">
         {os === "ios" ? (
           <ol className="list-decimal space-y-1 pl-4">
-            <li>Ouvre Réglages, Confidentialité et sécurité, Service de localisation, et active-le.</li>
-            <li>Plus bas dans la même page : Sites web Safari, choisis « Lorsque l’app est active ».</li>
-            <li>Dans Safari, touche « aA » à gauche de l’adresse, Réglages du site web, Position : Autoriser.</li>
+            <li>Dans Safari, touche « aA » à gauche de l’adresse, puis Réglages du site web, Position : Autoriser.</li>
+            <li>Si ça ne suffit pas : Réglages, Confidentialité et sécurité, Service de localisation, Sites web Safari : « Lorsque l’app est active ».</li>
           </ol>
         ) : os === "android" ? (
           <ol className="list-decimal space-y-1 pl-4">
@@ -114,13 +107,13 @@ function LocationHelp({ error }: { error: GeoError }) {
         ) : (
           <>Clique sur l’icône à gauche de l’adresse du site, puis autorise la position.</>
         )}
-        <p className="mt-1.5">Puis touche « Me localiser ». En attendant, indique où tu es juste au-dessus.</p>
+        <p className="mt-1.5">Puis touche à nouveau « Me localiser », ou place-toi en touchant la carte.</p>
       </Help>
     );
   }
   return (
     <Help title={error === "timeout" ? "La localisation a mis trop de temps" : "Position introuvable"}>
-      Vérifie que la localisation de ton téléphone est activée et réessaie, ou indique où tu es juste au-dessus.
+      Vérifie que la localisation de ton téléphone est activée et réessaie, ou place-toi en touchant la carte.
     </Help>
   );
 }
@@ -130,96 +123,6 @@ function Help({ title, children }: { title: string; children: React.ReactNode })
     <div className="rounded-2xl bg-[var(--gold-soft)] p-3 text-[13.5px] leading-snug text-[var(--ink-2)]">
       <p className="mb-1 font-bold text-[var(--gold-text)]">{title}</p>
       {children}
-    </div>
-  );
-}
-
-function PlaceSearch({ onPick }: { onPick: (s: Suggestion) => void }) {
-  const [q, setQ] = useState("");
-  const [stations, setStations] = useState<Suggestion[]>([]);
-  const [addresses, setAddresses] = useState<Suggestion[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    loadStations();
-  }, []);
-
-  useEffect(() => {
-    const query = q.trim();
-    if (query.length < 2) {
-      setStations([]);
-      setAddresses([]);
-      return;
-    }
-    searchStations(query).then(setStations);
-    if (query.length < 3) {
-      setAddresses([]);
-      return;
-    }
-    const ctrl = new AbortController();
-    const t = window.setTimeout(() => {
-      setLoading(true);
-      searchAddresses(query, ctrl.signal)
-        .then(setAddresses)
-        .catch(() => {})
-        .finally(() => setLoading(false));
-    }, 150);
-    return () => {
-      window.clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [q]);
-
-  const item = (s: Suggestion, i: number) => (
-    <li key={`${s.kind}-${s.label}-${i}`}>
-      <button
-        type="button"
-        onClick={() => onPick(s)}
-        className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-[var(--surface-hover)]"
-      >
-        {s.kind === "station" ? (
-          <TrainFront size={16} className="mt-0.5 shrink-0 text-[var(--azzurro-text)]" aria-hidden />
-        ) : (
-          <MapPin size={16} className="mt-0.5 shrink-0 text-[var(--azzurro-text)]" aria-hidden />
-        )}
-        <span className="min-w-0">
-          <span className="block truncate text-[14.5px] font-semibold">{s.label}</span>
-          {s.detail && <span className="block truncate text-[12.5px] text-[var(--ink-2)]">{s.detail}</span>}
-        </span>
-      </button>
-    </li>
-  );
-
-  return (
-    <div>
-      <label className="flex h-11 items-center gap-2 rounded-xl bg-[var(--surface)] px-3 text-[var(--ink-2)] shadow-[var(--shadow-chip)]">
-        {loading ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Search size={17} strokeWidth={2.4} aria-hidden />}
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Je suis à… (station, adresse)"
-          aria-label="Indiquer où je suis"
-          autoComplete="off"
-          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-2)]"
-        />
-      </label>
-      {(stations.length > 0 || addresses.length > 0) && (
-        <div className="mt-1.5 overflow-hidden rounded-xl bg-[var(--surface)] shadow-[var(--shadow-chip)]">
-          {stations.length > 0 && (
-            <>
-              <p className="px-3 pt-2 text-[11.5px] font-bold text-[var(--ink-3)]">Stations</p>
-              <ul>{stations.map(item)}</ul>
-            </>
-          )}
-          {addresses.length > 0 && (
-            <>
-              <p className="border-t border-[var(--hairline)] px-3 pt-2 text-[11.5px] font-bold text-[var(--ink-3)]">Adresses</p>
-              <ul>{addresses.map(item)}</ul>
-            </>
-          )}
-        </div>
-      )}
     </div>
   );
 }

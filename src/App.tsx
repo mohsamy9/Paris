@@ -18,7 +18,7 @@ import { useMediaQuery } from "./lib/hooks";
 import { useTheme } from "./lib/theme";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
 import { CATEGORIES, CUISINES, isHalalCertified } from "./lib/categories";
-import { getPosition, type GeoError, type LatLng, type MyPosition, type Suggestion } from "./lib/geo";
+import { getPosition, type GeoError, type LatLng, type MyPosition } from "./lib/geo";
 import { PARIS, arrLabel, arrShort, distance, matchesQuery } from "./lib/utils";
 
 const DESKTOP_CARD_TOP = 126;
@@ -217,15 +217,17 @@ export default function App() {
     setSelectedId(null);
     setHome(false);
     setPickingMe(false);
-    // Quartiers : toujours Paris entier, sans arrondissement choisi, même si l'onglet était déjà ouvert
+    if (t === dockActive) {
+      // Deuxième appui : on ferme, comme Adresses et Près de moi (et on quitte l'arrondissement choisi)
+      if (t === "arr") setFocusArr(null);
+      setTab(null);
+      return;
+    }
+    // Quartiers : toujours Paris entier, sans arrondissement choisi
     if (t === "arr") {
       setTab("arr");
       setFocusArr(null);
       flyToParis(false);
-      return;
-    }
-    if (t === dockActive) {
-      setTab(null);
       return;
     }
     setTab(t);
@@ -417,7 +419,7 @@ export default function App() {
     viewKey = "near";
     title = "Près de moi";
     subtitle =
-      locState === "ok" ? "Les adresses les plus proches." : locState === "locating" ? null : "Dis-nous où tu es.";
+      locState === "ok" ? "Les adresses les plus proches." : locState === "locating" ? null : "Localise-toi ou touche la carte là où tu es.";
     body = (
       <NearPanel
         state={locState}
@@ -425,7 +427,6 @@ export default function App() {
         me={me}
         places={filtered}
         onRetry={locate}
-        onManual={(s: Suggestion) => setManual(s, s.label)}
         onPickOnMap={() => setPickingMe(true)}
         onChange={() => {
           setLocState("choosing");

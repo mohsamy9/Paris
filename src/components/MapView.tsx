@@ -10,9 +10,9 @@ import { Pin } from "./Pin";
 
 const NONE = -1;
 
-const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string }> = {
-  dark: { blue: "#5b52ff", veil: "#07071a", label: "#e4e3ff", halo: "#07071a" },
-  light: { blue: "#2a22f5", veil: "#ffffff", label: "#1a159c", halo: "#ffffff" },
+const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string; station: string }> = {
+  dark: { blue: "#5b52ff", veil: "#07071a", label: "#e4e3ff", halo: "#07071a", station: "#8f9bff" },
+  light: { blue: "#2a22f5", veil: "#ffffff", label: "#1a159c", halo: "#ffffff", station: "#3b45c4" },
 };
 
 type Props = {
@@ -81,6 +81,36 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
       onZoom={(e) => setZoom(e.viewState.zoom)}
       onClick={onClick}
     >
+      {/* Stations de métro et RER : repères pour se situer */}
+      <Source id="stations" type="geojson" data="/stations.geojson">
+        <Layer
+          id="station-dot"
+          type="circle"
+          minzoom={13.2}
+          paint={{
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 13.2, 3, 15, 5],
+            "circle-color": K.station,
+            "circle-stroke-color": K.halo,
+            "circle-stroke-width": 1.5,
+          }}
+        />
+        <Layer
+          id="station-label"
+          type="symbol"
+          minzoom={13.8}
+          layout={{
+            "text-field": ["get", "name"],
+            "text-font": MAP_FONT,
+            "text-size": ["interpolate", ["linear"], ["zoom"], 13.6, 10.5, 16, 12.5],
+            "text-anchor": "top",
+            "text-offset": [0, 0.7],
+            "text-max-width": 8,
+            "text-optional": true,
+          }}
+          paint={{ "text-color": K.station, "text-halo-color": K.halo, "text-halo-width": 1.6 }}
+        />
+      </Source>
+
       <Source id="arr" type="geojson" data="/arrondissements.geojson">
         {/* Voile sur les autres arrondissements quand on en met un en avant */}
         <Layer

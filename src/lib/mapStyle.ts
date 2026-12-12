@@ -4,28 +4,28 @@ export const BASE_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
 const FR_NAME: ExpressionSpecification = ["coalesce", ["get", "name:fr"], ["get", "name"]];
 
-/** Palette lumineuse façon Plans : eau ciel, parcs tendres, routes jaune beurre. */
+/** Palette claire aux couleurs nerazzurre : eau bleue, grands axes jaunes, libellés indigo. */
 const C = {
-  land: "#fffbf5",
-  residential: "#fcf5ea",
-  park: "#c9f0b2",
-  wood: "#b6e89f",
-  pitch: "#d9f4c7",
-  hospital: "#ffe4ec",
-  school: "#fff3c9",
-  water: "#7fd0ff",
-  waterLabel: "#2483c4",
-  building: "#f2ece3",
-  buildingLine: "#e7ddcf",
+  land: "#f5f6fb",
+  residential: "#eff1fa",
+  park: "#c6eac4",
+  wood: "#b4e0b2",
+  pitch: "#d3f0cf",
+  hospital: "#f4e9fb",
+  school: "#eef0ff",
+  water: "#8db2ff",
+  waterLabel: "#1b1d73",
+  building: "#e9ebf5",
+  buildingLine: "#dadeee",
   minor: "#ffffff",
-  minorCasing: "#ebe3d6",
-  major: "#ffe9a0",
-  majorCasing: "#f3cb66",
-  motorway: "#ffc978",
-  motorwayCasing: "#efa64c",
-  rail: "#ddd5ca",
-  roadLabel: "#8a8174",
-  placeLabel: "#7a6d8c",
+  minorCasing: "#d9dcee",
+  major: "#ffe27a",
+  majorCasing: "#efc443",
+  motorway: "#ffd347",
+  motorwayCasing: "#dfae2b",
+  rail: "#d0d3e6",
+  roadLabel: "#5d6080",
+  placeLabel: "#3a3fa8",
 };
 
 const HIDDEN = /^(poi|airport|aeroway|building-3d|highway-shield|road_shield|natural_earth|boundary)/;

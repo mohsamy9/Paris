@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { Dices, LayoutGrid, Navigation, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Dices, Map as MapIcon, Navigation, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 export type DockTab = "list" | "arr" | "near";
@@ -12,19 +12,20 @@ type Props = {
 
 const TABS: { id: DockTab; label: string; icon: LucideIcon }[] = [
   { id: "list", label: "Adresses", icon: UtensilsCrossed },
-  { id: "arr", label: "Quartiers", icon: LayoutGrid },
+  { id: "arr", label: "Quartiers", icon: MapIcon },
   { id: "near", label: "Près de moi", icon: Navigation },
 ];
 
+/** Console noire et bleue, bouton Surprise en jaune. */
 export function Dock({ active, onTab, onSurprise }: Props) {
   const [spins, setSpins] = useState(0);
   const item =
-    "relative flex h-[58px] w-[78px] flex-col whitespace-nowrap items-center justify-center gap-1 rounded-[16px] text-[11px] font-bold transition-colors";
+    "relative flex h-[58px] w-[78px] flex-col items-center justify-center gap-1 rounded-[16px] text-[11px] font-bold whitespace-nowrap transition-colors";
 
   return (
     <nav
       aria-label="Console"
-      className="glass fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-[22px] p-1.5"
+      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-[22px] bg-[var(--nero)]/95 p-1.5 shadow-[0_14px_34px_-8px_rgb(13_13_20/0.55)] backdrop-blur-xl"
       style={{ bottom: "calc(14px + env(safe-area-inset-bottom))" }}
     >
       {TABS.map(({ id, label, icon: Icon }) => {
@@ -35,12 +36,12 @@ export function Dock({ active, onTab, onSurprise }: Props) {
             type="button"
             aria-pressed={on}
             onClick={() => onTab(id)}
-            className={`${item} ${on ? "text-[var(--accent-ink)]" : "text-[var(--ink-2)] hover:text-[var(--ink)]"}`}
+            className={`${item} ${on ? "text-white" : "text-white/60 hover:text-white"}`}
           >
             {on && (
               <motion.span
                 layoutId="dock-bubble"
-                className="absolute inset-0 rounded-[16px] bg-[var(--accent-soft)]"
+                className="absolute inset-0 rounded-[16px] bg-[var(--azzurro)]"
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}
@@ -55,7 +56,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
           setSpins((s) => s + 1);
           onSurprise();
         }}
-        className={`${item} bg-[var(--accent)] text-white shadow-[0_6px_16px_-4px_rgb(240_56_107/0.7)] hover:brightness-105 active:scale-95`}
+        className={`${item} bg-[var(--gold)] text-[var(--nero)] hover:brightness-105 active:scale-95`}
       >
         <motion.span
           animate={{ rotate: spins * 360 }}

@@ -1,32 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
-import { Dices } from "lucide-react";
+import { Dices, Hand } from "lucide-react";
 import { places as allPlaces } from "./data/places";
-import type { Diet, Place } from "./data/types";
+import type { Category, Place } from "./data/types";
 import { MapView } from "./components/MapView";
-import { TopBar, emptyFilters, hasActiveFilters, type Filters } from "./components/TopBar";
+import { TopBar, emptyFilters, hasActiveFilters, type Filters, type Menu } from "./components/TopBar";
 import { Dock, type DockTab } from "./components/Dock";
 import { Card } from "./components/Card";
-import { PlaceList } from "./components/PlaceList";
-import { ArrPicker } from "./components/ArrPicker";
-import { PlaceCard, type RouteStatus } from "./components/PlaceCard";
+import { AddressesPanel } from "./components/AddressesPanel";
+import { NearPanel, type LocState } from "./components/NearPanel";
+import { PlaceCard } from "./components/PlaceCard";
+import { PlaceCover } from "./components/PlaceCover";
+import { HomeCard, HomeCover } from "./components/HomeCard";
+import { MapHint } from "./components/MapHint";
 import { useMediaQuery } from "./lib/hooks";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
-import { fetchRoute, getPosition, type LatLng, type Route, type TravelMode } from "./lib/route";
-import { PARIS, arrLabel, distance, matchesQuery } from "./lib/utils";
+import { CATEGORIES, isHalalCertified } from "./lib/categories";
+import { getPosition, type GeoError, type LatLng, type MyPosition, type Suggestion } from "./lib/geo";
+import { PARIS, arrLabel, arrShort, distance, matchesQuery } from "./lib/utils";
 
-const DESKTOP_CARD_TOP = 124;
+const DESKTOP_CARD_TOP = 126;
 
-const params = new URLSearchParams(location.search);
-const initialPlace = allPlaces.find((p) => p.id === params.get("lieu")) ?? null;
-const initialArr = (() => {
-  const n = Number(params.get("arr"));
-  return n >= 1 && n <= 20 ? n : null;
-})();
+// Lien partagé (?lieu=…) : on ouvre la fiche, puis on nettoie l'adresse
+// pour qu'une actualisation reparte de zéro (Paris, sans filtre).
+const sharedPlace = allPlaces.find((p) => p.id === new URLSearchParams(location.search).get("lieu")) ?? null;
+if (location.search) history.replaceState(null, "", location.pathname);
 
-function lineBounds(points: [number, number][]): BBox {
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
+function boundsOf(points: LatLng[]): BBox {
+  const xs = points.map((p) => p.lng);
+  const ys = points.map((p) => p.lat);
   return [
     [Math.min(...xs), Math.min(...ys)],
     [Math.max(...xs), Math.max(...ys)],
@@ -39,20 +41,20 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [focusArr, setFocusArr] = useState<number | null>(initialArr);
+  const [focusArr, setFocusArr] = useState<number | null>(null);
   const [tab, setTab] = useState<DockTab | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(initialPlace?.id ?? null);
+  const [home, setHome] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(sharedPlace?.id ?? null);
   const [surprised, setSurprised] = useState(false);
   const [arrBounds, setArrBounds] = useState<Record<number, BBox>>({});
 
-  const [userLoc, setUserLoc] = useState<LatLng | null>(null);
-  const [locStatus, setLocStatus] = useState<"idle" | "locating" | "ok" | "denied">("idle");
-  const [mode, setMode] = useState<TravelMode>("foot");
-  const [route, setRoute] = useState<Route | null>(null);
-  const [routeStatus, setRouteStatus] = useState<RouteStatus>("idle");
+  const [me, setMe] = useState<MyPosition | null>(null);
+  const [locState, setLocState] = useState<LocState>("idle");
+  const [geoError, setGeoError] = useState<GeoError | null>(null);
+  const [pickingMe, setPickingMe] = useState(false);
 
   const selected = allPlaces.find((p) => p.id === selectedId) ?? null;
-  const cardOpen = selected !== null || tab !== null;
+  const cardOpen = !pickingMe && (selected !== null || home || tab === "list" || tab === "near");
 
   useEffect(() => {
     loadArrBounds().then(setArrBounds).catch(() => {});
@@ -60,38 +62,37 @@ export default function App() {
 
   /* ---------- Données dérivées ---------- */
 
-  // Filtres hors arrondissement : servent aussi à garder les autres pins visibles (estompés)
-  const filtered = useMemo(() => {
-    const list = allPlaces.filter(
-      (p) =>
-        matchesQuery(p, filters.query) &&
-        (filters.diets.size === 0 || (p.diet !== null && filters.diets.has(p.diet))) &&
-        (filters.prices.size === 0 || filters.prices.has(p.price)) &&
-        (!filters.toTryOnly || p.status === "a-tester"),
-    );
-    return list.sort((a, b) =>
-      userLoc ? distance(userLoc, a) - distance(userLoc, b) : a.name.localeCompare(b.name, "fr"),
-    );
-  }, [filters, userLoc]);
+  const filtered = useMemo(
+    () =>
+      allPlaces.filter(
+        (p) =>
+          matchesQuery(p, filters.query) &&
+          (!filters.halal || isHalalCertified(p)) &&
+          (filters.cats.size === 0 || filters.cats.has(p.category)) &&
+          (filters.menus.size === 0 || (p.menu !== undefined && filters.menus.has(p.menu))) &&
+          (filters.prices.size === 0 || filters.prices.has(p.price)) &&
+          (!filters.toTryOnly || p.status === "a-tester"),
+      ),
+    [filters],
+  );
 
   const results = useMemo(
     () => (focusArr === null ? filtered : filtered.filter((p) => p.arrondissement === focusArr)),
     [filtered, focusArr],
   );
 
-  const dietCounts = useMemo(() => {
-    const c: Record<Diet, number> = { halal: 0, poisson: 0, vege: 0 };
-    for (const p of allPlaces) if (p.diet) c[p.diet]++;
-    return c;
+  const counts = useMemo(() => {
+    const cats = Object.fromEntries(Object.keys(CATEGORIES).map((k) => [k, 0])) as Record<Category, number>;
+    const menus: Record<Menu, number> = { poisson: 0, vege: 0 };
+    let halal = 0;
+    for (const p of allPlaces) {
+      cats[p.category]++;
+      if (p.menu) menus[p.menu]++;
+      if (isHalalCertified(p)) halal++;
+    }
+    return { halal, cats, menus };
   }, []);
 
-  const arrCounts = useMemo(() => {
-    const c: Record<number, number> = {};
-    for (const p of allPlaces) c[p.arrondissement] = (c[p.arrondissement] ?? 0) + 1;
-    return c;
-  }, []);
-
-  // Sur la carte : tous les résultats filtrés, plus le lieu ouvert s'il ne l'est pas
   const mapPins = useMemo(
     () => (selected && !filtered.includes(selected) ? [...filtered, selected] : filtered),
     [filtered, selected],
@@ -102,8 +103,8 @@ export default function App() {
   const padding = useCallback(
     (withCard = cardOpen) =>
       wide
-        ? { left: withCard ? 440 : 60, top: 80, right: 60, bottom: 120 }
-        : { left: 30, top: 170, right: 30, bottom: withCard ? window.innerHeight * 0.54 + 110 : 120 },
+        ? { left: withCard ? 440 : 60, top: withCard ? 80 : 140, right: 60, bottom: 120 }
+        : { left: 30, top: 170, right: 30, bottom: withCard ? window.innerHeight * 0.56 + 110 : 150 },
     [wide, cardOpen],
   );
 
@@ -116,12 +117,41 @@ export default function App() {
     [padding],
   );
 
+  // Cadre Paris intra-muros (sans les bois, pour garder un zoom lisible sur mobile)
+  const flyToParis = useCallback(
+    (withCard = false) => {
+      const pad = padding(withCard);
+      mapRef.current?.fitBounds(
+        [
+          [2.262, 48.818],
+          [2.414, 48.902],
+        ],
+        { padding: wide ? pad : { ...pad, left: 4, right: 4 }, duration: 900 },
+      );
+    },
+    [padding, wide],
+  );
+
+  const fitAround = useCallback(
+    (pos: LatLng) => {
+      const near = [...filtered].sort((a, b) => distance(pos, a) - distance(pos, b)).slice(0, 4);
+      const map = mapRef.current;
+      if (!map) return;
+      if (near.length === 0) map.flyTo({ center: [pos.lng, pos.lat], zoom: 15, padding: padding(true) });
+      else map.fitBounds(boundsOf([pos, ...near]), { padding: padding(true), duration: 900, maxZoom: 16 });
+    },
+    [filtered, padding],
+  );
+
+  /* ---------- Actions ---------- */
+
   const select = useCallback(
     (id: string) => {
       const p = allPlaces.find((x) => x.id === id);
       if (!p) return;
       setSelectedId(id);
       setSurprised(false);
+      setHome(false);
       flyToPlace(p);
     },
     [flyToPlace],
@@ -129,83 +159,59 @@ export default function App() {
 
   const closeCard = useCallback(() => {
     if (selectedId) setSelectedId(null);
+    else if (home) setHome(false);
     else setTab(null);
-  }, [selectedId]);
+  }, [selectedId, home]);
 
   const pickArr = useCallback(
     (n: number | null) => {
       setFocusArr(n);
-      const map = mapRef.current;
-      if (!map) return;
+      setSelectedId(null);
       if (n !== null && arrBounds[n]) {
-        setTab("list");
-        setSelectedId(null);
-        map.fitBounds(arrBounds[n], { padding: padding(true), duration: 900 });
+        mapRef.current?.fitBounds(arrBounds[n], { padding: padding(false), duration: 900 });
       } else if (n === null) {
-        map.flyTo({ center: [PARIS.longitude, PARIS.latitude], zoom: PARIS.zoom, padding: padding(), duration: 900 });
+        flyToParis();
       }
     },
-    [arrBounds, padding],
+    [arrBounds, padding, flyToParis],
   );
 
-  /* ---------- Position et itinéraire ---------- */
-
-  const ensureLocation = useCallback(async () => {
-    if (userLoc) return userLoc;
-    setLocStatus("locating");
+  const locate = useCallback(async () => {
+    setLocState("locating");
+    setGeoError(null);
     try {
-      const loc = await getPosition();
-      setUserLoc(loc);
-      setLocStatus("ok");
-      return loc;
-    } catch {
-      setLocStatus("denied");
-      return null;
+      const pos = await getPosition();
+      setMe({ ...pos, source: "gps" });
+      setLocState("ok");
+      fitAround(pos);
+    } catch (e) {
+      setGeoError(e as GeoError);
+      setLocState("error");
     }
-  }, [userLoc]);
+  }, [fitAround]);
 
-  const requestRoute = async () => {
-    setRouteStatus("locating");
-    const loc = await ensureLocation();
-    if (!loc) setRouteStatus("denied");
+  const setManual = (pos: LatLng, label?: string) => {
+    setMe({ ...pos, source: "manuel", label });
+    setLocState("ok");
+    setGeoError(null);
+    setPickingMe(false);
+    setTab("near");
+    fitAround(pos);
   };
 
-  useEffect(() => {
-    setRoute(null);
-    if (!selected || !userLoc) {
-      setRouteStatus((s) => (s === "locating" ? s : "idle"));
-      return;
-    }
-    const ctrl = new AbortController();
-    setRouteStatus("loading");
-    fetchRoute(userLoc, selected, mode, ctrl.signal)
-      .then((r) => {
-        setRoute(r);
-        setRouteStatus("ready");
-        const pts = r.geometry.coordinates as [number, number][];
-        mapRef.current?.fitBounds(lineBounds(pts), { padding: padding(true), duration: 900, maxZoom: 16.5 });
-      })
-      .catch((e) => {
-        if ((e as Error).name !== "AbortError") setRouteStatus("error");
-      });
-    return () => ctrl.abort();
-    // padding volontairement hors dépendances : on ne recalcule pas l'itinéraire quand la carte bouge
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, userLoc, mode]);
-
-  /* ---------- Console ---------- */
-
   const onTab = (t: DockTab) => {
-    if (t === tab && !selectedId) {
+    setSelectedId(null);
+    setHome(false);
+    setPickingMe(false);
+    if (t === tab) {
       setTab(null);
       return;
     }
     setTab(t);
-    setSelectedId(null);
+    if (t === "arr") flyToParis(false);
     if (t === "near") {
-      ensureLocation().then((loc) => {
-        if (loc) mapRef.current?.flyTo({ center: [loc.lng, loc.lat], zoom: 14.5, padding: padding(true), duration: 900 });
-      });
+      if (me) fitAround(me);
+      else locate();
     }
   };
 
@@ -215,18 +221,26 @@ export default function App() {
     const p = pool[Math.floor(Math.random() * pool.length)];
     setSelectedId(p.id);
     setSurprised(true);
+    setHome(false);
+    setPickingMe(false);
     flyToPlace(p);
   };
 
-  /* ---------- URL et clavier ---------- */
+  const goHome = () => {
+    if (home) {
+      setHome(false);
+      return;
+    }
+    setFilters(emptyFilters());
+    setFocusArr(null);
+    setSelectedId(null);
+    setTab(null);
+    setPickingMe(false);
+    setHome(true);
+    flyToParis(true);
+  };
 
-  useEffect(() => {
-    const q = new URLSearchParams();
-    if (selectedId) q.set("lieu", selectedId);
-    if (focusArr) q.set("arr", String(focusArr));
-    const s = q.toString();
-    history.replaceState(null, "", s ? `?${s}` : location.pathname);
-  }, [selectedId, focusArr]);
+  /* ---------- Clavier ---------- */
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -236,35 +250,35 @@ export default function App() {
         searchRef.current?.focus();
       } else if (e.key === "Escape") {
         if (typing) (e.target as HTMLElement).blur();
+        else if (pickingMe) setPickingMe(false);
         else closeCard();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeCard]);
+  }, [closeCard, pickingMe]);
 
   const onMapReady = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (initialPlace) {
-      map.jumpTo({ center: [initialPlace.lng, initialPlace.lat], zoom: 15.2, padding: padding(true) });
-    } else if (initialArr) {
-      loadArrBounds().then((b) => map.fitBounds(b[initialArr], { padding: padding(false), duration: 0 }));
-    }
+    if (sharedPlace) mapRef.current?.jumpTo({ center: [sharedPlace.lng, sharedPlace.lat], zoom: 15.2, padding: padding(true) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setFiltersAndShow = (f: Filters) => {
     setFilters(f);
-    if (f.query !== filters.query && f.query && !tab) {
+    if (f.query !== filters.query && f.query && tab !== "list") {
       setTab("list");
       setSelectedId(null);
+      setHome(false);
     }
   };
 
   /* ---------- Contenu de la carte flottante ---------- */
 
   const filteredHint = hasActiveFilters(filters) || focusArr !== null;
+  const clearAll = () => {
+    setFilters(emptyFilters());
+    pickArr(null);
+  };
   const empty = (
     <>
       <p className="font-display text-[18px] font-extrabold tracking-[-0.02em]">Rien par ici</p>
@@ -272,14 +286,7 @@ export default function App() {
         {filteredHint ? "Aucune adresse ne correspond. Retire un filtre pour en voir plus." : "Aucune adresse pour l’instant."}
       </p>
       {filteredHint && (
-        <button
-          type="button"
-          onClick={() => {
-            setFilters(emptyFilters());
-            pickArr(null);
-          }}
-          className="mt-4 h-10 rounded-full bg-[var(--accent)] px-5 text-[14px] font-bold text-white"
-        >
+        <button type="button" onClick={clearAll} className="mt-4 h-10 rounded-full bg-[var(--azzurro)] px-5 text-[14px] font-bold text-white">
           Tout afficher
         </button>
       )}
@@ -288,16 +295,19 @@ export default function App() {
 
   let title: React.ReactNode = null;
   let subtitle: React.ReactNode = null;
+  let cover: React.ReactNode = null;
   let body: React.ReactNode = null;
+  let tall = false;
   let viewKey = "none";
 
   if (selected) {
     viewKey = `place-${selected.id}`;
+    cover = <PlaceCover place={selected} size="lg" className="h-[120px] shrink-0" />;
     title = selected.name;
     subtitle = (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {surprised && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[12px] font-bold text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--gold)] px-2 py-0.5 text-[12px] font-bold text-[var(--nero)]">
             <Dices size={12} strokeWidth={2.6} aria-hidden />
             Tiré au sort
           </span>
@@ -305,56 +315,67 @@ export default function App() {
         {selected.cuisine}, {arrLabel(selected.arrondissement)}
       </span>
     );
+    body = <PlaceCard place={selected} me={me} />;
+  } else if (home) {
+    viewKey = "home";
+    cover = <HomeCover />;
+    tall = true;
     body = (
-      <PlaceCard
-        place={selected}
-        route={route}
-        routeStatus={routeStatus}
-        mode={mode}
-        onMode={setMode}
-        onRequestRoute={requestRoute}
+      <HomeCard
+        total={allPlaces.length}
+        quartiers={new Set(allPlaces.map((p) => p.arrondissement)).size}
+        halal={counts.halal}
+        onSurprise={surprise}
+        onList={() => {
+          setHome(false);
+          setTab("list");
+        }}
       />
     );
   } else if (tab === "list") {
     viewKey = "list";
-    title = focusArr ? `${focusArr === 1 ? "1er" : `${focusArr}e`}, ${ARR_NAMES[focusArr]}` : "Nos adresses";
-    subtitle = `${results.length} adresse${results.length > 1 ? "s" : ""}${filteredHint ? " avec ces filtres" : " testées ou à tester"}`;
-    body = <PlaceList places={results} userLoc={userLoc} onSelect={select} empty={empty} />;
-  } else if (tab === "arr") {
-    viewKey = "arr";
-    title = "Quartiers";
-    subtitle = "Choisis un arrondissement, ici ou directement sur la carte.";
-    body = <ArrPicker counts={arrCounts} focus={focusArr} onPick={pickArr} />;
+    tall = true;
+    title = focusArr ? `${arrShort(focusArr)}, ${ARR_NAMES[focusArr]}` : "Nos adresses";
+    subtitle = filteredHint
+      ? `${results.length} adresse${results.length > 1 ? "s" : ""} avec ces filtres`
+      : `${allPlaces.length} adresses, testées ou à tester`;
+    body = (
+      <AddressesPanel
+        places={results}
+        filters={filters}
+        setFilters={setFilters}
+        me={me}
+        onSelect={select}
+        onAskLocation={locate}
+        showShelves={!filteredHint}
+        empty={empty}
+      />
+    );
   } else if (tab === "near") {
     viewKey = "near";
     title = "Près de moi";
-    if (locStatus === "ok" && userLoc) {
-      subtitle = "Les adresses les plus proches, à pied.";
-      body = <PlaceList places={results.slice(0, 12)} userLoc={userLoc} onSelect={select} empty={empty} />;
-    } else if (locStatus === "denied") {
-      subtitle = "On n’a pas accès à ta position.";
-      body = (
-        <div className="px-4 pb-5">
-          <p className="text-[14px] text-[var(--ink-2)]">
-            Autorise la localisation pour ce site dans les réglages de ton navigateur, puis réessaie.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setLocStatus("idle");
-              ensureLocation();
-            }}
-            className="mt-3 h-10 rounded-full bg-[var(--accent)] px-5 text-[14px] font-bold text-white"
-          >
-            Réessayer
-          </button>
-        </div>
-      );
-    } else {
-      subtitle = "On te localise…";
-      body = <div className="h-16" />;
-    }
+    subtitle =
+      locState === "ok" ? "Les adresses les plus proches." : locState === "locating" ? null : "Dis-nous où tu es.";
+    body = (
+      <NearPanel
+        state={locState}
+        error={geoError}
+        me={me}
+        places={filtered}
+        onRetry={locate}
+        onManual={(s: Suggestion) => setManual(s, s.label)}
+        onPickOnMap={() => setPickingMe(true)}
+        onChange={() => {
+          setLocState("choosing");
+          setGeoError(null);
+        }}
+        onSelect={select}
+      />
+    );
   }
+
+  const arrHint = tab === "arr" && !selected && !pickingMe;
+  const focusCount = focusArr ? results.length : 0;
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -362,42 +383,41 @@ export default function App() {
         ref={mapRef}
         places={mapPins}
         selectedId={selectedId}
-        userLoc={userLoc}
+        me={me}
         focusArr={focusArr}
         pickingArr={tab === "arr" && !selected}
-        route={route}
-        initialView={initialPlace ? { longitude: initialPlace.lng, latitude: initialPlace.lat, zoom: 15.2 } : PARIS}
-        onReady={onMapReady}
+        pickingMe={pickingMe}
         onSelect={select}
         onPickArr={pickArr}
+        onReady={onMapReady}
+        onPickMe={(lat, lng) => setManual({ lat, lng }, "Point choisi sur la carte")}
         onBackgroundClick={() => {
-          if (selectedId) setSelectedId(null);
-          else setTab(null);
           searchRef.current?.blur();
+          if (selectedId) setSelectedId(null);
+          else if (home) setHome(false);
+          else if (tab !== "arr") setTab(null);
         }}
       />
 
       <div
         className="fixed z-20"
-        style={
-          wide
-            ? { left: 12, top: 12, width: 400 }
-            : { left: 10, right: 10, top: "max(10px, env(safe-area-inset-top))" }
-        }
+        style={wide ? { left: 12, top: 12, width: 400 } : { left: 10, right: 10, top: "max(10px, env(safe-area-inset-top))" }}
       >
         <TopBar
           ref={searchRef}
           filters={filters}
           setFilters={setFiltersAndShow}
-          counts={dietCounts}
+          counts={counts}
           focusArr={focusArr}
           onClearArr={() => pickArr(null)}
           onSearchFocus={() => {
             if (!wide) {
               setSelectedId(null);
+              setHome(false);
               setTab("list");
             }
           }}
+          onLogo={goHome}
           wide={wide}
         />
       </div>
@@ -409,12 +429,38 @@ export default function App() {
         top={DESKTOP_CARD_TOP}
         title={title}
         subtitle={subtitle}
+        cover={cover}
+        tall={tall}
         onClose={closeCard}
       >
         {body}
       </Card>
 
-      <Dock active={selected ? null : tab} onTab={onTab} onSurprise={surprise} />
+      <MapHint show={arrHint && focusArr === null}>
+        <span className="pr-3">Touche l’arrondissement de ton choix</span>
+      </MapHint>
+      <MapHint show={arrHint && focusArr !== null} onClose={() => pickArr(null)}>
+        <span className="font-display text-[16px] font-extrabold">{focusArr && arrShort(focusArr)}</span>
+        <span>{focusArr && ARR_NAMES[focusArr]}</span>
+        <span className="text-[var(--ink-2)]">
+          {focusCount} adresse{focusCount > 1 ? "s" : ""}
+        </span>
+        {focusCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setTab("list")}
+            className="ml-1 h-8 rounded-full bg-[var(--azzurro)] px-3.5 text-[13px] font-bold text-white"
+          >
+            Voir
+          </button>
+        )}
+      </MapHint>
+      <MapHint show={pickingMe} onClose={() => setPickingMe(false)}>
+        <Hand size={16} className="text-[var(--azzurro)]" aria-hidden />
+        <span>Touche la carte là où tu es</span>
+      </MapHint>
+
+      <Dock active={selected || home ? null : tab} onTab={onTab} onSurprise={surprise} />
     </div>
   );
 }

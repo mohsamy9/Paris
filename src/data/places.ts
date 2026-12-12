@@ -2,14 +2,14 @@ import type { Place } from "./types";
 
 /**
  * Adresses reprises de l'ancienne version (restaurants et glacier).
- * Le statut halal / poisson / végé n'était pas renseigné : diet = null
- * jusqu'à vérification.
+ * Le statut halal n'était pas renseigné : "inconnu" jusqu'à vérification.
  */
 export const places: Place[] = [
   {
     id: "crispy-soul-paris-11",
     name: "Crispy Soul",
-    diet: null,
+    category: "street-food",
+    halal: { status: "inconnu" },
     cuisine: "Burger, poulet frit",
     address: "75 Rue Léon Frot, 75011 Paris",
     arrondissement: 11,
@@ -25,7 +25,8 @@ export const places: Place[] = [
   {
     id: "reys-glaces-marais",
     name: "REŸS Glaces Éternelles",
-    diet: null,
+    category: "dessert",
+    halal: { status: "inconnu" },
     cuisine: "Glacier",
     address: "4 Rue du Bourg Tibourg, 75004 Paris",
     arrondissement: 4,
@@ -41,7 +42,8 @@ export const places: Place[] = [
   {
     id: "sanukiya",
     name: "Sanukiya",
-    diet: null,
+    category: "restaurant",
+    halal: { status: "inconnu" },
     cuisine: "Japonaise",
     address: "9 Rue d’Argenteuil, 75001 Paris",
     arrondissement: 1,
@@ -56,7 +58,8 @@ export const places: Place[] = [
   {
     id: "yoru",
     name: "Yoru",
-    diet: null,
+    category: "restaurant",
+    halal: { status: "inconnu" },
     cuisine: "Japonaise",
     address: "62 Rue de la Roquette, 75011 Paris",
     arrondissement: 11,
@@ -71,7 +74,8 @@ export const places: Place[] = [
   {
     id: "atelier-durum",
     name: "L’Atelier Dürüm",
-    diet: null,
+    category: "street-food",
+    halal: { status: "inconnu" },
     cuisine: "Turque",
     address: "41 Rue de Clignancourt, 75018 Paris",
     arrondissement: 18,
@@ -86,7 +90,8 @@ export const places: Place[] = [
   {
     id: "wok-saint-germain",
     name: "Le Wok Saint Germain",
-    diet: null,
+    category: "restaurant",
+    halal: { status: "inconnu" },
     cuisine: "Thaïlandaise",
     address: "45 Rue Dauphine, 75006 Paris",
     arrondissement: 6,
@@ -101,7 +106,8 @@ export const places: Place[] = [
   {
     id: "noodle-inn-opera",
     name: "Noodle Inn",
-    diet: null,
+    category: "restaurant",
+    halal: { status: "inconnu" },
     cuisine: "Chinoise",
     address: "23 Boulevard des Italiens, 75002 Paris",
     arrondissement: 2,
@@ -116,7 +122,8 @@ export const places: Place[] = [
   {
     id: "a-fole-paris-19",
     name: "A Folé",
-    diet: null,
+    category: "restaurant",
+    halal: { status: "inconnu" },
     cuisine: "Ouest-africaine",
     address: "187 Avenue Jean Jaurès, 75019 Paris",
     arrondissement: 19,
@@ -131,7 +138,8 @@ export const places: Place[] = [
   {
     id: "pocha-montparnasse",
     name: "Pocha!",
-    diet: null,
+    category: "restaurant",
+    halal: { status: "inconnu" },
     cuisine: "Coréenne",
     address: "82 Boulevard du Montparnasse, 75014 Paris",
     arrondissement: 14,

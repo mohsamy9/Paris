@@ -11,17 +11,21 @@ type Props = {
   top: number;
   title?: ReactNode;
   subtitle?: ReactNode;
+  /** Bandeau au-dessus du titre (photo, illustration) */
+  cover?: ReactNode;
+  /** Carte plus haute sur mobile (listes riches) */
+  tall?: boolean;
   onClose: () => void;
   children: ReactNode;
 };
 
 /** Carte flottante : à gauche sur ordinateur, au-dessus de la console sur mobile. */
-export function Card({ open, viewKey, wide, top, title, subtitle, onClose, children }: Props) {
+export function Card({ open, viewKey, wide, top, title, subtitle, cover, tall, onClose, children }: Props) {
   const reduced = useReducedMotion();
   const from = reduced ? { opacity: 0 } : wide ? { opacity: 0, x: -20 } : { opacity: 0, y: 30, scale: 0.97 };
   const pos = wide
     ? { left: 12, top, width: 400, maxHeight: `calc(100dvh - ${top + 24}px)` }
-    : { left: 10, right: 10, bottom: "calc(94px + env(safe-area-inset-bottom))", maxHeight: "54dvh" };
+    : { left: 10, right: 10, bottom: "calc(94px + env(safe-area-inset-bottom))", maxHeight: tall ? "70dvh" : "56dvh" };
 
   return (
     <AnimatePresence mode="wait">
@@ -35,6 +39,17 @@ export function Card({ open, viewKey, wide, top, title, subtitle, onClose, child
           className="glass fixed z-20 flex flex-col overflow-hidden rounded-[22px]"
           style={pos}
         >
+          {cover}
+          {!title && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer"
+              className="absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full bg-white/90 text-[var(--ink)] shadow-md hover:bg-white"
+            >
+              <X size={17} strokeWidth={2.8} aria-hidden />
+            </button>
+          )}
           {title && (
             <header className="flex shrink-0 items-start gap-3 px-4 pt-4 pb-2">
               <div className="min-w-0 flex-1">
@@ -45,7 +60,7 @@ export function Card({ open, viewKey, wide, top, title, subtitle, onClose, child
                 type="button"
                 onClick={onClose}
                 aria-label="Fermer"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--ink-2)] hover:bg-[var(--fill-strong)]"
+                className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--ink-2)] hover:bg-[var(--fill-strong)]"
               >
                 <X size={17} strokeWidth={2.8} aria-hidden />
               </button>

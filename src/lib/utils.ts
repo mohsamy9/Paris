@@ -15,6 +15,10 @@ export function matchesQuery(p: Place, q: string) {
     .every((w) => hay.includes(w));
 }
 
+export function arrShort(n: number) {
+  return n === 1 ? "1er" : `${n}e`;
+}
+
 export function arrLabel(n: number) {
   return n === 1 ? "Paris 1er" : `Paris ${n}e`;
 }

@@ -9,25 +9,32 @@
 :root {
   color-scheme: light;
 
-  --ink: #1e1b2e;
-  --ink-2: #6b6880;
-  --ink-3: #aaa7bb;
+  /* Nerazzurri : noir, bleu nuit qui tire sur le violet, touche de jaune */
+  --nero: #0d0d14;
+  --azzurro: #2a2fb0;
+  --azzurro-deep: #1b1d73;
+  --azzurro-soft: #e8e9fd;
+  --gold: #ffc72c;
+  --gold-soft: #fff4cc;
+  --gold-ink: #7a5600;
+
+  --ink: var(--nero);
+  --ink-2: #5d6080;
+  --ink-3: #a3a6c2;
   --surface: #ffffff;
-  --glass: rgb(255 255 255 / 0.88);
-  --fill: rgb(30 27 46 / 0.055);
-  --fill-strong: rgb(30 27 46 / 0.1);
-  --hairline: rgb(30 27 46 / 0.08);
-  --shadow-float: 0 2px 6px rgb(70 30 70 / 0.08), 0 14px 34px -10px rgb(70 30 70 / 0.28);
+  --glass: rgb(255 255 255 / 0.9);
+  --fill: rgb(27 29 115 / 0.06);
+  --fill-strong: rgb(27 29 115 / 0.11);
+  --hairline: rgb(27 29 115 / 0.09);
+  --shadow-float: 0 2px 6px rgb(27 29 115 / 0.08), 0 14px 34px -10px rgb(27 29 115 / 0.32);
+  --shadow-chip: 0 2px 8px -2px rgb(27 29 115 / 0.22);
 
-  --accent: #f0386b;
-  --accent-soft: #ffe4ec;
-  --accent-ink: #c41a4c;
-
-  --diet-halal: #0fb37e;
-  --diet-poisson: #2d7ff9;
-  --diet-vege: #8e4de8;
-  --diet-unknown: #9a97ab;
-  --me: #2d7ff9;
+  --cat-restaurant: #2a2fb0;
+  --cat-street: #0d0d14;
+  --cat-brunch: #3f63e0;
+  --cat-dessert: #6b3fd4;
+  --cat-cafe: #3a3d6e;
+  --me: #2a2fb0;
 }
 
 html,
@@ -42,7 +49,7 @@ body,
 body {
   font-family: var(--font-sans);
   color: var(--ink);
-  background: #fffbf5;
+  background: #f5f6fb;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -55,8 +62,14 @@ body {
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--accent);
+  outline: 2.5px solid var(--azzurro);
   outline-offset: 2px;
+}
+
+/* Les champs de recherche montrent le focus sur leur conteneur */
+input[type="search"]:focus-visible { outline: none; }
+label:has(> input[type="search"]:focus-visible) {
+  box-shadow: 0 0 0 2.5px var(--azzurro);
 }
 
 .no-scrollbar { scrollbar-width: none; }

@@ -59,7 +59,7 @@ async function photon(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
 
 /** Géoplateforme de l'IGN (service public) : bon pour les adresses. */
 async function ign(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
-  const url = `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=6&lat=48.8566&lon=2.3522`;
+  const url = `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=20&lat=48.8566&lon=2.3522`;
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`ign ${res.status}`);
   const json = await res.json();

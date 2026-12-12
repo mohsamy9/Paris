@@ -16,7 +16,7 @@ const TABS: { id: DockTab; label: string; icon: LucideIcon }[] = [
   { id: "near", label: "Près de moi", icon: Navigation },
 ];
 
-/** Console noire (dans les deux thèmes), bouton Surprise en bleu. */
+/** Console : noire à libellés jaunes en sombre, blanche en clair ; Surprise bleu ou rose-rouge. */
 export function Dock({ active, onTab, onSurprise }: Props) {
   const [spins, setSpins] = useState(0);
   const item =
@@ -25,7 +25,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
   return (
     <nav
       aria-label="Console"
-      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-[22px] bg-[#05050f]/95 p-1.5 shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_14px_34px_-8px_rgb(0_0_0/0.7)] backdrop-blur-xl"
+      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-[22px] bg-[var(--dock-bg)] p-1.5 shadow-[0_0_0_1px_var(--dock-ring),0_14px_34px_-8px_rgb(0_0_0/0.45)] backdrop-blur-xl"
       style={{ bottom: "calc(14px + env(safe-area-inset-bottom))" }}
     >
       {TABS.map(({ id, label, icon: Icon }) => {
@@ -36,12 +36,12 @@ export function Dock({ active, onTab, onSurprise }: Props) {
             type="button"
             aria-pressed={on}
             onClick={() => onTab(id)}
-            className={`${item} ${on ? "text-white" : "text-white/60 hover:text-white"}`}
+            className={`${item} ${on ? "text-[var(--dock-ink)]" : "text-[var(--dock-ink-dim)] hover:text-[var(--dock-ink)]"}`}
           >
             {on && (
               <motion.span
                 layoutId="dock-bubble"
-                className="absolute inset-0 rounded-[16px] bg-white/[0.14]"
+                className="absolute inset-0 rounded-[16px] bg-[var(--dock-active)]"
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}
@@ -56,7 +56,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
           setSpins((s) => s + 1);
           onSurprise();
         }}
-        className={`${item} bg-[var(--azzurro)] text-white shadow-[0_6px_18px_-6px_var(--azzurro)] hover:brightness-110 active:scale-95`}
+        className={`${item} bg-[var(--surprise)] text-[var(--on-surprise)] shadow-[0_6px_18px_-6px_var(--surprise)] hover:brightness-110 active:scale-95`}
       >
         <motion.span
           animate={{ rotate: spins * 360 }}

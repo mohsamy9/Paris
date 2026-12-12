@@ -171,7 +171,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
               onClick={() => setFilters({ ...filters, cats: toggle(filters.cats, c) })}
               className={`${chip} ${active ? on : idle}`}
             >
-              <Icon size={15} strokeWidth={2.4} style={active ? undefined : { color: CATEGORIES[c].color }} aria-hidden />
+              <Icon size={15} strokeWidth={2.4} className={active ? undefined : "text-[var(--azzurro-text)]"} aria-hidden />
               {CATEGORIES[c].label}
               {n(counts.cats[c], active)}
             </button>

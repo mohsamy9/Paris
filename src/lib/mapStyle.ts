@@ -27,7 +27,7 @@ const NIGHT = {
   border: "#23266a",
   roadLabel: "#b4b7e6",
   placeLabel: "#dcdeff",
-  quarterLabel: "#9fa3ff",
+  quarterLabel: "#9a9aff",
   parkLabel: "#7fcfa8",
   halo: "#07071a",
 };

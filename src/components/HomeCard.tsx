@@ -62,7 +62,7 @@ export function HomeCard({ tested, toTry, highlight, onStatus, onSelect, onSurpr
         <button
           type="button"
           onClick={onSurprise}
-          className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--azzurro)] text-[15px] font-extrabold text-white active:scale-[0.98]"
+          className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--surprise)] text-[15px] font-extrabold text-[var(--on-surprise)] active:scale-[0.98]"
         >
           <Dices size={18} strokeWidth={2.4} aria-hidden />
           Surprends-moi

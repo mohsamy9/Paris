@@ -11,7 +11,7 @@ import { Pin } from "./Pin";
 const NONE = -1;
 
 const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string; station: string }> = {
-  dark: { blue: "#5b52ff", veil: "#07071a", label: "#e4e3ff", halo: "#07071a", station: "#8f9bff" },
+  dark: { blue: "#3434ff", veil: "#07071a", label: "#e2e2ff", halo: "#07071a", station: "#8c8cff" },
   light: { blue: "#2a22f5", veil: "#ffffff", label: "#1a159c", halo: "#ffffff", station: "#3b45c4" },
 };
 

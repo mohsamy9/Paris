@@ -31,9 +31,18 @@
   --contrast: #ffffff;
   --on-contrast: #0b0b14;
 
-  --azzurro: #3d33ff;
-  --azzurro-text: #a9a5ff;
-  --azzurro-soft: rgb(61 51 255 / 0.2);
+  --azzurro: #0000ff;
+  --azzurro-text: #8c8cff;
+  --azzurro-soft: rgb(0 0 255 / 0.24);
+
+  /* Console : icônes et libellés jaunes, Surprise bleu */
+  --dock-bg: rgb(5 5 15 / 0.95);
+  --dock-ring: rgb(255 255 255 / 0.08);
+  --dock-ink: var(--gold);
+  --dock-ink-dim: rgb(255 199 44 / 0.62);
+  --dock-active: rgb(255 199 44 / 0.14);
+  --surprise: #0000ff;
+  --on-surprise: var(--gold);
   --gold-soft: rgb(255 199 44 / 0.14);
   --gold-text: #ffd769;
 
@@ -42,11 +51,11 @@
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.05);
   --pin-ring: #ffffff;
 
-  --cat-restaurant: #3d33ff;
-  --cat-brunch: #4f7dff;
-  --cat-dessert: #8a4dff;
-  --cat-cafe: #6a6db3;
-  --me: #4f7dff;
+  --cat-restaurant: #0000ff;
+  --cat-brunch: #2f6bff;
+  --cat-dessert: #7a3cff;
+  --cat-cafe: #5c5ca8;
+  --me: #2f6bff;
 }
 
 /* Thème clair : tout blanc, bleu en accent */
@@ -70,6 +79,15 @@
   --azzurro-text: #2a22f5;
   --azzurro-soft: #ecebff;
   --gold-soft: #fff4cc;
+
+  /* Console blanche, Surprise rose-rouge */
+  --dock-bg: rgb(255 255 255 / 0.96);
+  --dock-ring: rgb(11 11 20 / 0.08);
+  --dock-ink: #0b0b14;
+  --dock-ink-dim: #6b6d88;
+  --dock-active: rgb(11 11 20 / 0.07);
+  --surprise: #f0386b;
+  --on-surprise: #ffffff;
   --gold-text: #7a5600;
 
   --shadow-float: 0 2px 6px rgb(20 18 90 / 0.08), 0 14px 34px -10px rgb(20 18 90 / 0.3);

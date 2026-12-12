@@ -1,4 +1,4 @@
-# samyparis
+# Samy in Paris
 
 Carte de nos adresses muslim friendly (halal, poisson, végé) à Paris.
 

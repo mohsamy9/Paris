@@ -4,7 +4,6 @@ import type { Diet } from "../data/types";
 import { DIETS } from "../lib/diet";
 import { ARR_NAMES } from "../lib/arrondissements";
 import { arrLabel, priceLabel } from "../lib/utils";
-import { Mark } from "./Mark";
 
 export type Filters = {
   query: string;
@@ -51,11 +50,17 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
 
   return (
     <div className="pointer-events-none flex flex-col gap-2.5">
-      <div className="glass pointer-events-auto flex h-[52px] items-center gap-2.5 rounded-[18px] pr-2 pl-3">
-        <Mark size={30} />
+      <div className="glass pointer-events-auto flex h-[52px] items-center gap-2.5 rounded-[18px] pr-2 pl-2">
+        <img
+          src="/logo-96.png"
+          alt={wide ? "" : "Samy in Paris"}
+          width={38}
+          height={38}
+          className="size-[38px] shrink-0 rounded-[12px] object-cover shadow-[0_2px_6px_rgb(70_30_70/0.25)] ring-2 ring-white"
+        />
         {wide && (
-          <span className="font-display text-[21px] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
-            samyparis
+          <span className="font-display text-[19px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap text-[var(--ink)]">
+            Samy in Paris
           </span>
         )}
         <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl bg-[var(--fill)] px-2.5 text-[var(--ink-2)]">

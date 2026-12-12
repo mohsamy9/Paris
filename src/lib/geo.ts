@@ -63,7 +63,10 @@ async function ign(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`ign ${res.status}`);
   const json = await res.json();
-  return (json.features ?? []).map((f: { properties: Record<string, string>; geometry: { coordinates: [number, number] } }) => ({
+  type F = { properties: Record<string, string>; geometry: { coordinates: [number, number] } };
+  return (json.features ?? [])
+    .filter((f: F) => f.properties.postcode?.startsWith("75"))
+    .map((f: F) => ({
     label: f.properties.name ?? f.properties.label,
     detail: [f.properties.postcode, f.properties.city].filter(Boolean).join(" "),
     lat: f.geometry.coordinates[1],

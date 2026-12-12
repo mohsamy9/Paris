@@ -39,14 +39,3 @@ export function formatDistance(m: number) {
   if (m < 1000) return `${Math.round(m / 10) * 10} m`;
   return `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`;
 }
-
-const isApple = () => /iPhone|iPad|Macintosh/.test(navigator.userAgent);
-
-export function directionsUrl(p: Place) {
-  if (isApple()) {
-    return `https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=${encodeURIComponent(p.name)}`;
-  }
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-    `${p.name}, ${p.address}`,
-  )}`;
-}

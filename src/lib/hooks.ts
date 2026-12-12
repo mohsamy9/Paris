@@ -12,5 +12,4 @@ export function useMediaQuery(query: string) {
 }
 
 export const useIsDesktop = () => useMediaQuery("(min-width: 768px)");
-export const useDarkMode = () => useMediaQuery("(prefers-color-scheme: dark)");
 export const useReducedMotion = () => useMediaQuery("(prefers-reduced-motion: reduce)");

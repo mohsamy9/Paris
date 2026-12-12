@@ -5,11 +5,12 @@ import { dietInfo } from "../lib/diet";
 type Props = {
   place: Place;
   selected: boolean;
+  dimmed: boolean;
   showLabel: boolean;
   onSelect: (id: string) => void;
 };
 
-export function Pin({ place, selected, showLabel, onSelect }: Props) {
+export function Pin({ place, selected, dimmed, showLabel, onSelect }: Props) {
   const d = dietInfo(place);
   const Icon = d.icon;
   return (
@@ -26,28 +27,31 @@ export function Pin({ place, selected, showLabel, onSelect }: Props) {
       <button
         type="button"
         aria-label={`${place.name}, ${d.label}`}
-        className="group relative flex cursor-pointer flex-col items-center"
+        className="group relative flex cursor-pointer flex-col items-center transition-opacity duration-300"
+        style={{ opacity: dimmed ? 0.35 : 1 }}
       >
         <span
-          className="flex origin-bottom flex-col items-center transition-transform duration-200 ease-out group-hover:scale-110 motion-reduce:transition-none"
-          style={{ transform: selected ? "scale(1.35)" : undefined }}
+          key={selected ? "on" : "off"}
+          className={`flex origin-bottom flex-col items-center transition-transform duration-200 group-hover:scale-110 ${selected ? "pin-pop" : ""}`}
         >
           <span
-            className="flex size-8 items-center justify-center rounded-full border-2 border-white text-white shadow-[0_2px_6px_rgb(0_0_0/0.3)]"
-            style={{ background: d.cssVar }}
+            className="flex size-9 items-center justify-center rounded-full border-[3px] border-white text-white"
+            style={{
+              background: d.cssVar,
+              boxShadow: `0 4px 12px color-mix(in srgb, ${d.cssVar} 45%, transparent), 0 1px 2px rgb(0 0 0 / 0.2)`,
+            }}
           >
-            <Icon size={16} strokeWidth={2.4} aria-hidden />
+            <Icon size={17} strokeWidth={2.5} aria-hidden />
           </span>
           <span
             aria-hidden
-            className="-mt-[3px] size-0 border-x-[5px] border-t-[7px] border-x-transparent"
-            style={{ borderTopColor: "white" }}
+            className="-mt-[4px] size-0 border-x-[6px] border-t-[8px] border-x-transparent border-t-white drop-shadow-[0_2px_1px_rgb(0_0_0/0.15)]"
           />
         </span>
         {(showLabel || selected) && (
           <span
-            className="pin-label pointer-events-none absolute top-full mt-1 max-w-36 text-center text-[12px] leading-tight font-semibold whitespace-nowrap"
-            style={{ color: d.cssVar, marginTop: selected ? 14 : 4 }}
+            className="pointer-events-none absolute top-full mt-1.5 rounded-full bg-white px-2 py-0.5 text-[12px] leading-tight font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(70_30_70/0.18)]"
+            style={{ color: d.cssVar, marginTop: selected ? 12 : 4 }}
           >
             {place.name}
           </span>

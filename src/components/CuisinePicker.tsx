@@ -26,7 +26,7 @@ export function CuisinePicker({ filters, setFilters, counts, resultCount, onDone
                 aria-pressed={on}
                 onClick={() => setFilters({ ...filters, cuisines: toggle(filters.cuisines, k) })}
                 className={`relative flex h-full min-h-[64px] w-full flex-col items-start justify-center rounded-2xl px-3 py-2 text-left transition-[background-color,transform] active:scale-[0.97] ${
-                  on ? "bg-[var(--azzurro)] text-white" : n ? "bg-white shadow-[var(--shadow-chip)]" : "bg-[var(--fill)]"
+                  on ? "bg-[var(--azzurro)] text-white" : n ? "bg-[var(--surface)] shadow-[var(--shadow-chip)]" : "bg-[var(--fill)]"
                 }`}
               >
                 <span className={`pr-6 text-[14.5px] leading-tight font-bold ${!on && !n ? "text-[var(--ink-2)]" : ""}`}>
@@ -37,7 +37,7 @@ export function CuisinePicker({ filters, setFilters, counts, resultCount, onDone
                 </span>
                 <span
                   className={`absolute top-2 right-2 flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                    on ? "bg-[var(--gold)] text-[var(--nero)]" : n ? "bg-[var(--azzurro-soft)] text-[var(--azzurro)]" : "text-[var(--ink-3)]"
+                    on ? "bg-[var(--gold)] text-[var(--nero)]" : n ? "bg-[var(--azzurro-soft)] text-[var(--azzurro-text)]" : "text-[var(--ink-3)]"
                   }`}
                 >
                   {on ? <Check size={12} strokeWidth={3.5} aria-hidden /> : n}
@@ -59,7 +59,7 @@ export function CuisinePicker({ filters, setFilters, counts, resultCount, onDone
         <button
           type="button"
           onClick={onDone}
-          className="h-11 flex-1 rounded-xl bg-[var(--nero)] text-[14px] font-bold text-white"
+          className="h-11 flex-1 rounded-xl bg-[var(--contrast)] text-[14px] font-bold text-[var(--on-contrast)]"
         >
           {resultCount === 0 ? "Aucune adresse" : `Voir ${resultCount} adresse${resultCount > 1 ? "s" : ""}`}
         </button>

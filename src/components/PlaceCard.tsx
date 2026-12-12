@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Bookmark, Copy, Footprints, Globe, MapPin, Share, Star } from "lucide-react";
+import { ArrowUpRight, Bookmark, Copy, Globe, MapPin, Navigation, Share, Star } from "lucide-react";
 import type { Place } from "../data/types";
 import { HalalIcon, cat, cuisineLabel, halalSummary } from "../lib/categories";
-import { openIn, walkMinutes, type LatLng } from "../lib/geo";
+import { openIn, type LatLng } from "../lib/geo";
 import { distance, formatDistance, priceLabel } from "../lib/utils";
 
 type Props = { place: Place; me: LatLng | null };
 
-const card = "rounded-[18px] bg-white p-3.5 shadow-[0_2px_10px_-4px_rgb(27_29_115/0.25)]";
+const card = "rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]";
 
 export function PlaceCard({ place, me }: Props) {
   const c = cat(place);
@@ -54,7 +54,7 @@ export function PlaceCard({ place, me }: Props) {
           <HalalIcon size={21} strokeWidth={2.4} aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="text-[15.5px] font-extrabold" style={{ color: halal.tone === "gold" ? "var(--gold-ink)" : halal.tone === "blue" ? "var(--azzurro-deep)" : "var(--ink)" }}>
+          <p className="text-[15.5px] font-extrabold" style={{ color: halal.tone === "gold" ? "var(--gold-text)" : halal.tone === "blue" ? "var(--azzurro-text)" : "var(--ink)" }}>
             {halal.title}
           </p>
           <p className="mt-0.5 text-[13.5px] leading-snug text-[var(--ink-2)]">{halal.detail}</p>
@@ -67,8 +67,7 @@ export function PlaceCard({ place, me }: Props) {
           <h3 className="font-display text-[17px] font-extrabold tracking-[-0.02em]">Y aller</h3>
           {m !== null && (
             <span className="flex items-center gap-1 text-[13px] font-semibold text-[var(--ink-2)]">
-              <Footprints size={14} aria-hidden />
-              {walkMinutes(m)} min à pied, {formatDistance(m)}
+              <Navigation size={13} aria-hidden />à {formatDistance(m)} de toi
             </span>
           )}
         </div>
@@ -93,9 +92,9 @@ export function PlaceCard({ place, me }: Props) {
           onClick={copyAddress}
           className="mt-2.5 flex w-full items-start gap-2.5 border-t border-[var(--hairline)] pt-2.5 text-left"
         >
-          <MapPin size={17} className="mt-0.5 shrink-0 text-[var(--azzurro)]" aria-hidden />
+          <MapPin size={17} className="mt-0.5 shrink-0 text-[var(--azzurro-text)]" aria-hidden />
           <span className="min-w-0 flex-1 text-[14.5px]">{place.address}</span>
-          <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-bold text-[var(--azzurro)]">
+          <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-bold text-[var(--azzurro-text)]">
             <Copy size={14} aria-hidden />
             Copier
           </span>
@@ -107,7 +106,7 @@ export function PlaceCard({ place, me }: Props) {
         <div className="flex items-center justify-between">
           <h3 className="font-display text-[17px] font-extrabold tracking-[-0.02em]">Notre avis</h3>
           {place.status === "a-tester" ? (
-            <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[12px] font-bold text-[var(--azzurro)]">
+            <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[12px] font-bold text-[var(--azzurro-text)]">
               <Bookmark size={12} className="fill-current" aria-hidden />À tester
             </span>
           ) : place.rating ? (
@@ -130,7 +129,7 @@ export function PlaceCard({ place, me }: Props) {
           <li className="rounded-full px-2.5 py-1 text-[12px] font-bold text-white" style={{ background: c.color }}>
             {c.short}
           </li>
-          <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro)]">
+          <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro-text)]">
             {cuisineLabel(place)}
           </li>
           <li className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-bold">
@@ -168,7 +167,7 @@ export function PlaceCard({ place, me }: Props) {
         createPortal(
           <div
             role="status"
-            className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[var(--nero)] px-4 py-2 text-[14px] font-bold text-white shadow-lg"
+            className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[var(--contrast)] px-4 py-2 text-[14px] font-bold text-[var(--on-contrast)] shadow-lg"
           >
             {toast}
           </div>,
@@ -179,7 +178,7 @@ export function PlaceCard({ place, me }: Props) {
 }
 
 const pill =
-  "flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13.5px] font-bold text-[var(--ink)] shadow-[var(--shadow-chip)] hover:bg-[var(--azzurro-soft)]";
+  "flex h-9 items-center gap-1.5 rounded-full bg-[var(--surface)] px-3.5 text-[13.5px] font-bold text-[var(--ink)] shadow-[var(--shadow-chip)] hover:bg-[var(--azzurro-soft)]";
 
 function InstagramGlyph() {
   return (

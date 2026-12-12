@@ -15,6 +15,7 @@ import { PlaceCover } from "./components/PlaceCover";
 import { HomeCard, HomeCover } from "./components/HomeCard";
 import { MapHint } from "./components/MapHint";
 import { useMediaQuery } from "./lib/hooks";
+import { useTheme } from "./lib/theme";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
 import { CATEGORIES, CUISINES, isHalalCertified } from "./lib/categories";
 import { getPosition, type GeoError, type LatLng, type MyPosition, type Suggestion } from "./lib/geo";
@@ -27,19 +28,11 @@ const DESKTOP_CARD_TOP = 126;
 const sharedPlace = allPlaces.find((p) => p.id === new URLSearchParams(location.search).get("lieu")) ?? null;
 if (location.search) history.replaceState(null, "", location.pathname);
 
-function boundsOf(points: LatLng[]): BBox {
-  const xs = points.map((p) => p.lng);
-  const ys = points.map((p) => p.lat);
-  return [
-    [Math.min(...xs), Math.min(...ys)],
-    [Math.max(...xs), Math.max(...ys)],
-  ];
-}
-
 export default function App() {
   const wide = useMediaQuery("(min-width: 768px)");
   const mapRef = useRef<MapRef>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [theme, toggleTheme] = useTheme();
 
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [focusArr, setFocusArr] = useState<number | null>(null);
@@ -127,6 +120,7 @@ export default function App() {
   const flyToParis = useCallback(
     (withCard = false) => {
       const pad = padding(withCard);
+      mapRef.current?.stop();
       mapRef.current?.fitBounds(
         [
           [2.262, 48.818],
@@ -138,15 +132,24 @@ export default function App() {
     [padding, wide],
   );
 
-  const fitAround = useCallback(
+  // Centre sur une position à zoom fixe, dans la partie de carte visible au-dessus de la carte flottante.
+  // (Un cadrage « fitBounds » avec une grosse marge partait parfois très loin de Paris sur mobile.)
+  const centerOn = useCallback(
     (pos: LatLng) => {
-      const near = [...filtered].sort((a, b) => distance(pos, a) - distance(pos, b)).slice(0, 4);
       const map = mapRef.current;
       if (!map) return;
-      if (near.length === 0) map.flyTo({ center: [pos.lng, pos.lat], zoom: 15, padding: padding(true) });
-      else map.fitBounds(boundsOf([pos, ...near]), { padding: padding(true), duration: 900, maxZoom: 16 });
+      map.stop();
+      const h = window.innerHeight;
+      map.flyTo({
+        center: [pos.lng, pos.lat],
+        zoom: 14.6,
+        padding: wide
+          ? { left: 440, top: 80, right: 60, bottom: 120 }
+          : { left: 0, right: 0, top: 120, bottom: Math.min(Math.round(h * 0.56) + 100, h - 260) },
+        duration: 900,
+      });
     },
-    [filtered, padding],
+    [wide],
   );
 
   /* ---------- Actions ---------- */
@@ -191,12 +194,12 @@ export default function App() {
       const pos = await getPosition();
       setMe({ ...pos, source: "gps" });
       setLocState("ok");
-      fitAround(pos);
+      centerOn(pos);
     } catch (e) {
       setGeoError(e as GeoError);
       setLocState("error");
     }
-  }, [fitAround]);
+  }, [centerOn]);
 
   const setManual = (pos: LatLng, label?: string) => {
     setMe({ ...pos, source: "manuel", label });
@@ -204,23 +207,33 @@ export default function App() {
     setGeoError(null);
     setPickingMe(false);
     setTab("near");
-    fitAround(pos);
+    centerOn(pos);
   };
+
+  const dockActive = selected || home || cuisineOpen ? null : tab;
 
   const onTab = (t: DockTab) => {
     setCuisineOpen(false);
     setSelectedId(null);
     setHome(false);
     setPickingMe(false);
-    if (t === tab) {
+    // Quartiers : toujours Paris entier, sans arrondissement choisi, même si l'onglet était déjà ouvert
+    if (t === "arr") {
+      setTab("arr");
+      setFocusArr(null);
+      flyToParis(false);
+      return;
+    }
+    if (t === dockActive) {
       setTab(null);
       return;
     }
     setTab(t);
-    if (t === "arr") flyToParis(false);
     if (t === "near") {
-      if (me) fitAround(me);
-      else locate();
+      if (me) {
+        setLocState("ok");
+        centerOn(me);
+      } else locate();
     }
   };
 
@@ -349,7 +362,7 @@ export default function App() {
     subtitle = (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {surprised && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--gold)] px-2 py-0.5 text-[12px] font-bold text-[var(--nero)]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--azzurro)] px-2 py-0.5 text-[12px] font-bold text-white">
             <Dices size={12} strokeWidth={2.6} aria-hidden />
             Tiré au sort
           </span>
@@ -430,6 +443,7 @@ export default function App() {
     <div className="relative h-full w-full overflow-hidden">
       <MapView
         ref={mapRef}
+        theme={theme}
         places={mapPins}
         selectedId={selectedId}
         me={me}
@@ -475,6 +489,8 @@ export default function App() {
             }
           }}
           onLogo={goHome}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           wide={wide}
         />
       </div>
@@ -513,11 +529,11 @@ export default function App() {
         )}
       </MapHint>
       <MapHint show={pickingMe} onClose={() => setPickingMe(false)}>
-        <Hand size={16} className="text-[var(--azzurro)]" aria-hidden />
+        <Hand size={16} className="text-[var(--azzurro-text)]" aria-hidden />
         <span>Touche la carte là où tu es</span>
       </MapHint>
 
-      <Dock active={selected || home ? null : tab} onTab={onTab} onSurprise={surprise} />
+      <Dock active={dockActive} onTab={onTab} onSurprise={surprise} />
     </div>
   );
 }

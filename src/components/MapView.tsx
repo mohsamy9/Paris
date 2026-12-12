@@ -3,14 +3,20 @@ import Map, { Layer, Marker, Source, type MapLayerMouseEvent, type MapRef } from
 import type { StyleSpecification } from "maplibre-gl";
 import type { Place } from "../data/types";
 import type { MyPosition } from "../lib/geo";
-import { BASE_STYLE_URL, loadBrightStyle } from "../lib/mapStyle";
+import { MAP_FONT, STYLE_URL, loadStyle } from "../lib/mapStyle";
+import type { Theme } from "../lib/theme";
 import { PARIS } from "../lib/utils";
 import { Pin } from "./Pin";
 
 const NONE = -1;
-const AZZURRO = "#2a2fb0";
+
+const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string }> = {
+  dark: { blue: "#5b52ff", veil: "#07071a", label: "#e4e3ff", halo: "#07071a" },
+  light: { blue: "#2a22f5", veil: "#ffffff", label: "#1a159c", halo: "#ffffff" },
+};
 
 type Props = {
+  theme: Theme;
   places: Place[];
   selectedId: string | null;
   me: MyPosition | null;
@@ -25,19 +31,24 @@ type Props = {
 };
 
 export const MapView = forwardRef<MapRef, Props>(function MapView(
-  { places, selectedId, me, focusArr, pickingArr, pickingMe, onSelect, onPickArr, onPickMe, onBackgroundClick, onReady },
+  { theme, places, selectedId, me, focusArr, pickingArr, pickingMe, onSelect, onPickArr, onPickMe, onBackgroundClick, onReady },
   ref,
 ) {
   const [style, setStyle] = useState<StyleSpecification | string | null>(null);
   const [zoom, setZoom] = useState(PARIS.zoom);
 
   useEffect(() => {
-    loadBrightStyle()
-      .then(setStyle)
-      .catch(() => setStyle(BASE_STYLE_URL));
-  }, []);
+    let alive = true;
+    loadStyle(theme)
+      .then((s) => alive && setStyle(s))
+      .catch(() => alive && setStyle(STYLE_URL[theme]));
+    return () => {
+      alive = false;
+    };
+  }, [theme]);
 
-  if (!style) return <div className="absolute inset-0 bg-[#f5f6fb]" />;
+  if (!style) return <div className="absolute inset-0 bg-[var(--bg)]" />;
+  const K = COLORS[theme];
 
   const focus = focusArr ?? NONE;
   const showArr = pickingArr || focusArr !== null;
@@ -76,18 +87,14 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           id="arr-dim"
           type="fill"
           filter={["!=", ["get", "c_ar"], focus]}
-          paint={{ "fill-color": "#f5f6fb", "fill-opacity": focusArr ? 0.65 : 0, "fill-opacity-transition": { duration: 400 } }}
+          paint={{ "fill-color": K.veil, "fill-opacity": focusArr ? 0.6 : 0, "fill-opacity-transition": { duration: 400 } }}
         />
         <Layer
           id="arr-fill"
           type="fill"
           paint={{
-            "fill-color": [
-              "case",
-              ["==", ["get", "c_ar"], focus], AZZURRO,
-              ["==", ["%", ["get", "c_ar"], 2], 0], AZZURRO, "#0d0d14",
-            ],
-            "fill-opacity": ["case", ["==", ["get", "c_ar"], focus], 0.1, pickingArr ? 0.06 : 0],
+            "fill-color": K.blue,
+            "fill-opacity": ["case", ["==", ["get", "c_ar"], focus], 0.12, pickingArr ? ["case", ["==", ["%", ["get", "c_ar"], 2], 0], 0.1, 0.04] : 0],
           }}
         />
         <Layer
@@ -95,7 +102,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           type="line"
           layout={{ "line-join": "round" }}
           paint={{
-            "line-color": AZZURRO,
+            "line-color": K.blue,
             "line-width": ["case", ["==", ["get", "c_ar"], focus], 3.5, showArr ? 1.8 : 1],
             "line-opacity": ["case", ["==", ["get", "c_ar"], focus], 1, pickingArr ? 0.75 : focusArr ? 0 : 0.2],
             "line-dasharray": showArr ? [1, 0] : [2, 2],
@@ -116,12 +123,12 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
               "\n", {},
               ["get", "name"], { "font-scale": 0.62 },
             ],
-            "text-font": ["Noto Sans Bold"],
+            "text-font": MAP_FONT,
             "text-size": 17,
             "text-line-height": 1.05,
             "text-allow-overlap": true,
           }}
-          paint={{ "text-color": "#1b1d73", "text-halo-color": "#ffffff", "text-halo-width": 2.2 }}
+          paint={{ "text-color": K.label, "text-halo-color": K.halo, "text-halo-width": 2.2 }}
         />
       </Source>
 
@@ -139,8 +146,8 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
       {me && (
         <Marker longitude={me.lng} latitude={me.lat} anchor="center">
           <span className="relative flex size-5 items-center justify-center" aria-label="Ta position">
-            <span className="me-pulse absolute inset-0 rounded-full bg-[var(--azzurro)]" />
-            <span className="relative size-[18px] rounded-full border-[3px] border-white bg-[var(--azzurro)] shadow-md" />
+            <span className="me-pulse absolute inset-0 rounded-full bg-[var(--me)]" />
+            <span className="relative size-[18px] rounded-full border-[3px] border-white bg-[var(--me)] shadow-md" />
           </span>
         </Marker>
       )}

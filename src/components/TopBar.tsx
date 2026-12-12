@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown, Moon, Search, Sun, X } from "lucide-react";
+import type { Theme } from "../lib/theme";
 import type { Category, Cuisine } from "../data/types";
 import { CATEGORIES, CUISINES, HalalIcon } from "../lib/categories";
 import { ARR_NAMES } from "../lib/arrondissements";
@@ -45,16 +46,18 @@ type Props = {
   onClearArr: () => void;
   onSearchFocus: () => void;
   onLogo: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
   wide: boolean;
 };
 
 export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
-  { filters, setFilters, counts, cuisineOpen, onCuisine, focusArr, onClearArr, onSearchFocus, onLogo, wide },
+  { filters, setFilters, counts, cuisineOpen, onCuisine, focusArr, onClearArr, onSearchFocus, onLogo, theme, onToggleTheme, wide },
   inputRef,
 ) {
   const chip =
     "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold shadow-[var(--shadow-chip)] transition-[background-color,color,transform] active:scale-95";
-  const idle = "bg-white text-[var(--ink)] hover:bg-[var(--azzurro-soft)]";
+  const idle = "bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]";
   const on = "bg-[var(--azzurro)] text-white";
   const n = (k: number, active: boolean) =>
     k > 0 && <span className={active ? "opacity-75" : "text-[var(--ink-3)]"}>{k}</span>;
@@ -74,7 +77,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
             alt=""
             width={38}
             height={38}
-            className="size-[38px] rounded-[12px] object-cover shadow-[0_2px_6px_rgb(27_29_115/0.3)] ring-2 ring-white"
+            className="size-[38px] rounded-[12px] object-cover shadow-[var(--shadow-card)] ring-2 ring-white"
           />
           {wide && (
             <span className="font-display text-[19px] leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap text-[var(--ink)]">
@@ -105,6 +108,15 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
             </button>
           )}
         </label>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={theme === "dark" ? "Passer en thème clair" : "Passer en thème sombre"}
+          title={theme === "dark" ? "Thème clair" : "Thème sombre"}
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[var(--ink-2)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--ink)]"
+        >
+          {theme === "dark" ? <Sun size={18} strokeWidth={2.2} aria-hidden /> : <Moon size={18} strokeWidth={2.2} aria-hidden />}
+        </button>
       </div>
 
       <div className="no-scrollbar pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-2" role="group" aria-label="Filtres">
@@ -112,7 +124,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           <button
             type="button"
             onClick={onClearArr}
-            className={`${chip} bg-[var(--nero)] text-white`}
+            className={`${chip} bg-[var(--contrast)] text-[var(--on-contrast)]`}
             aria-label={`Retirer le filtre ${arrShort(focusArr)} arrondissement`}
           >
             {arrShort(focusArr)} {ARR_NAMES[focusArr]}
@@ -124,7 +136,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           type="button"
           aria-pressed={filters.halal}
           onClick={() => setFilters({ ...filters, halal: !filters.halal })}
-          className={`${chip} ${filters.halal ? "bg-[var(--nero)] text-white" : idle}`}
+          className={`${chip} ${filters.halal ? "bg-[var(--contrast)] text-[var(--on-contrast)]" : idle}`}
           title="Adresses dont on connaît la certification halal"
         >
           <span className="flex size-[18px] items-center justify-center rounded-full bg-[var(--gold)] text-[var(--nero)]">

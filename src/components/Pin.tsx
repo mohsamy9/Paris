@@ -41,7 +41,7 @@ export function Pin({ place, selected, dimmed, showLabel, onSelect }: Props) {
             style={{
               background: c.color,
               borderColor: selected ? "var(--gold)" : "white",
-              boxShadow: "0 4px 12px rgb(27 29 115 / 0.4), 0 1px 2px rgb(0 0 0 / 0.25)",
+              boxShadow: "0 4px 12px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3)",
             }}
           >
             <Icon size={17} strokeWidth={2.4} aria-hidden />
@@ -62,11 +62,11 @@ export function Pin({ place, selected, dimmed, showLabel, onSelect }: Props) {
         </span>
         {(showLabel || selected) && (
           <span
-            className="pointer-events-none absolute top-full rounded-full px-2 py-0.5 text-[12px] leading-tight font-bold whitespace-nowrap shadow-[0_2px_8px_rgb(27_29_115/0.22)]"
+            className="pointer-events-none absolute top-full rounded-full px-2 py-0.5 text-[12px] leading-tight font-bold whitespace-nowrap shadow-[var(--shadow-card)]"
             style={{
               marginTop: selected ? 12 : 4,
-              background: selected ? "var(--nero)" : "white",
-              color: selected ? "white" : "var(--azzurro-deep)",
+              background: selected ? "var(--azzurro)" : "var(--surface)",
+              color: selected ? "white" : "var(--ink)",
             }}
           >
             {place.name}

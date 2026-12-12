@@ -45,7 +45,7 @@ export function Card({ open, viewKey, wide, top, title, subtitle, cover, tall, o
               type="button"
               onClick={onClose}
               aria-label="Fermer"
-              className="absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full bg-white/90 text-[var(--ink)] shadow-md hover:bg-white"
+              className="absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md hover:bg-black/60"
             >
               <X size={17} strokeWidth={2.8} aria-hidden />
             </button>

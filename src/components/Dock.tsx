@@ -16,7 +16,7 @@ const TABS: { id: DockTab; label: string; icon: LucideIcon }[] = [
   { id: "near", label: "Près de moi", icon: Navigation },
 ];
 
-/** Console noire et bleue, bouton Surprise en jaune. */
+/** Console noire (dans les deux thèmes), bouton Surprise en bleu. */
 export function Dock({ active, onTab, onSurprise }: Props) {
   const [spins, setSpins] = useState(0);
   const item =
@@ -25,7 +25,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
   return (
     <nav
       aria-label="Console"
-      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-[22px] bg-[var(--nero)]/95 p-1.5 shadow-[0_14px_34px_-8px_rgb(13_13_20/0.55)] backdrop-blur-xl"
+      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-[22px] bg-[#05050f]/95 p-1.5 shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_14px_34px_-8px_rgb(0_0_0/0.7)] backdrop-blur-xl"
       style={{ bottom: "calc(14px + env(safe-area-inset-bottom))" }}
     >
       {TABS.map(({ id, label, icon: Icon }) => {
@@ -41,7 +41,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
             {on && (
               <motion.span
                 layoutId="dock-bubble"
-                className="absolute inset-0 rounded-[16px] bg-[var(--azzurro)]"
+                className="absolute inset-0 rounded-[16px] bg-white/[0.14]"
                 transition={{ type: "spring", stiffness: 500, damping: 38 }}
               />
             )}
@@ -56,7 +56,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
           setSpins((s) => s + 1);
           onSurprise();
         }}
-        className={`${item} bg-[var(--gold)] text-[var(--nero)] hover:brightness-105 active:scale-95`}
+        className={`${item} bg-[var(--azzurro)] text-white shadow-[0_6px_18px_-6px_var(--azzurro)] hover:brightness-110 active:scale-95`}
       >
         <motion.span
           animate={{ rotate: spins * 360 }}

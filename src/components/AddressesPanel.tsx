@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Bookmark, Star } from "lucide-react";
 import type { Place } from "../data/types";
 import { cuisineLabel } from "../lib/categories";
-import { walkMinutes, type LatLng } from "../lib/geo";
+import type { LatLng } from "../lib/geo";
 import { arrLabel, distance, formatDistance, priceLabel } from "../lib/utils";
 import { PlaceCover } from "./PlaceCover";
 import { toggle, type Filters, type StatusFilter } from "./TopBar";
@@ -47,7 +47,7 @@ export function AddressesPanel({ places, allForCounts, filters, setFilters, me, 
 
   const pill = (on: boolean) =>
     `h-8 shrink-0 rounded-full px-3 text-[13px] font-bold transition-colors ${
-      on ? "bg-[var(--nero)] text-white" : "bg-white text-[var(--ink)] shadow-[var(--shadow-chip)]"
+      on ? "bg-[var(--contrast)] text-[var(--on-contrast)]" : "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-chip)]"
     }`;
 
   return (
@@ -64,11 +64,11 @@ export function AddressesPanel({ places, allForCounts, filters, setFilters, me, 
               aria-checked={on}
               onClick={() => setFilters({ ...filters, status: k })}
               className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-[14px] font-bold transition-colors ${
-                on ? "bg-white text-[var(--azzurro)] shadow-sm" : "text-[var(--ink-2)]"
+                on ? "bg-[var(--azzurro)] text-white shadow-sm" : "text-[var(--ink-2)]"
               }`}
             >
               {label}
-              <span className={`text-[12px] ${on ? "text-[var(--azzurro)]/70" : "text-[var(--ink-3)]"}`}>{n}</span>
+              <span className={`text-[12px] ${on ? "text-white/70" : "text-[var(--ink-3)]"}`}>{n}</span>
             </button>
           );
         })}
@@ -122,7 +122,7 @@ export function AddressesPanel({ places, allForCounts, filters, setFilters, me, 
                 {favorites.map((p) => (
                   <li key={p.id} className="snap-start">
                     <button type="button" onClick={() => onSelect(p.id)} className="w-[150px] text-left">
-                      <PlaceCover place={p} className="h-[104px] w-full rounded-[18px] shadow-[0_6px_16px_-8px_rgb(27_29_115/0.6)]" />
+                      <PlaceCover place={p} className="h-[104px] w-full rounded-[18px] shadow-[var(--shadow-card)]" />
                       <span className="mt-1.5 block truncate text-[14.5px] font-bold">{p.name}</span>
                       <span className="block truncate text-[12.5px] text-[var(--ink-2)]">
                         {cuisineLabel(p)}, {arrLabel(p.arrondissement)}
@@ -153,7 +153,7 @@ export function Row({ place: p, me, onSelect }: { place: Place; me: LatLng | nul
     <button
       type="button"
       onClick={() => onSelect(p.id)}
-      className="flex w-full items-center gap-3 rounded-[18px] bg-white p-2 pr-3 text-left shadow-[0_1px_6px_-2px_rgb(27_29_115/0.18)] transition-transform active:scale-[0.98]"
+      className="flex w-full items-center gap-3 rounded-[18px] bg-[var(--surface)] p-2 pr-3 text-left shadow-[var(--shadow-card)] transition-transform active:scale-[0.98]"
     >
       <PlaceCover place={p} size="sm" className="size-[60px] shrink-0 rounded-[14px]" />
       <span className="min-w-0 flex-1">
@@ -167,12 +167,9 @@ export function Row({ place: p, me, onSelect }: { place: Place; me: LatLng | nul
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1 text-right tabular-nums">
         {m !== null ? (
-          <>
-            <span className="text-[14px] font-bold">{walkMinutes(m)} min</span>
-            <span className="text-[12px] text-[var(--ink-2)]">{formatDistance(m)}</span>
-          </>
+          <span className="text-[14px] font-bold">{formatDistance(m)}</span>
         ) : p.status === "a-tester" ? (
-          <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--azzurro)]">
+          <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--azzurro-text)]">
             <Bookmark size={11} className="fill-current" aria-hidden />À tester
           </span>
         ) : p.rating ? (

@@ -1,6 +1,6 @@
 import { Bookmark, Check, ChevronRight, Dices, Map as MapIcon, Navigation, UtensilsCrossed } from "lucide-react";
 import type { Place } from "../data/types";
-import { HalalIcon, cuisineLabel } from "../lib/categories";
+import { cuisineLabel } from "../lib/categories";
 import { arrLabel } from "../lib/utils";
 import { PlaceCover } from "./PlaceCover";
 
@@ -11,7 +11,7 @@ export function HomeCover() {
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--nero)]/90 via-[var(--nero)]/25 to-transparent" />
       <div className="absolute right-4 bottom-3 left-4">
         <p className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em] text-white">Samy in Paris</p>
-        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Restos halal et muslim friendly, testés dans tout Paris</p>
+        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Notre carnet d’adresses à Paris</p>
       </div>
     </div>
   );
@@ -33,8 +33,8 @@ export function HomeCard({ tested, toTry, highlight, onStatus, onSelect, onSurpr
   return (
     <div className="space-y-3 px-4 pt-3 pb-5">
       <p className="text-[14.5px] leading-snug text-[var(--ink-2)]">
-        Les tables où on est allés en date, et celles qu’on garde pour la prochaine fois. Chaque adresse testée a sa note
-        et notre avis ; pour le halal, on indique ce qu’on sait vraiment.
+        Les adresses qu’on a testées, avec notre note et notre avis, et celles qu’on veut tester. Pour le halal, on
+        indique seulement ce qu’on a vérifié : la pastille jaune signale une certification connue.
       </p>
 
       <div className="grid grid-cols-2 gap-2">
@@ -104,12 +104,6 @@ export function HomeCard({ tested, toTry, highlight, onStatus, onSelect, onSurpr
       </ul>
 
 
-      <p className="flex items-center gap-2 text-[13px] text-[var(--ink-2)]">
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--gold)] text-[var(--nero)]">
-          <HalalIcon size={12} strokeWidth={2.8} aria-hidden />
-        </span>
-        Pastille jaune sur un pin : halal certifié.
-      </p>
     </div>
   );
 }

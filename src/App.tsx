@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
 import { Dices, Hand } from "lucide-react";
 import { places as allPlaces } from "./data/places";
-import type { Category, Place } from "./data/types";
+import type { Category, Cuisine, Place } from "./data/types";
 import { MapView } from "./components/MapView";
-import { TopBar, emptyFilters, hasActiveFilters, type Filters, type Menu } from "./components/TopBar";
+import { TopBar, emptyFilters, hasActiveFilters, type Filters } from "./components/TopBar";
+import { CuisinePicker } from "./components/CuisinePicker";
 import { Dock, type DockTab } from "./components/Dock";
 import { Card } from "./components/Card";
 import { AddressesPanel } from "./components/AddressesPanel";
@@ -15,7 +16,7 @@ import { HomeCard, HomeCover } from "./components/HomeCard";
 import { MapHint } from "./components/MapHint";
 import { useMediaQuery } from "./lib/hooks";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
-import { CATEGORIES, isHalalCertified } from "./lib/categories";
+import { CATEGORIES, CUISINES, isHalalCertified } from "./lib/categories";
 import { getPosition, type GeoError, type LatLng, type MyPosition, type Suggestion } from "./lib/geo";
 import { PARIS, arrLabel, arrShort, distance, matchesQuery } from "./lib/utils";
 
@@ -52,9 +53,10 @@ export default function App() {
   const [locState, setLocState] = useState<LocState>("idle");
   const [geoError, setGeoError] = useState<GeoError | null>(null);
   const [pickingMe, setPickingMe] = useState(false);
+  const [cuisineOpen, setCuisineOpen] = useState(false);
 
   const selected = allPlaces.find((p) => p.id === selectedId) ?? null;
-  const cardOpen = !pickingMe && (selected !== null || home || tab === "list" || tab === "near");
+  const cardOpen = !pickingMe && (cuisineOpen || selected !== null || home || tab === "list" || tab === "near");
 
   useEffect(() => {
     loadArrBounds().then(setArrBounds).catch(() => {});
@@ -62,41 +64,45 @@ export default function App() {
 
   /* ---------- Données dérivées ---------- */
 
-  const filtered = useMemo(
+  // Tous les filtres sauf le statut (testée / à tester) et l'arrondissement
+  const base = useMemo(
     () =>
       allPlaces.filter(
         (p) =>
           matchesQuery(p, filters.query) &&
           (!filters.halal || isHalalCertified(p)) &&
           (filters.cats.size === 0 || filters.cats.has(p.category)) &&
-          (filters.menus.size === 0 || (p.menu !== undefined && filters.menus.has(p.menu))) &&
-          (filters.prices.size === 0 || filters.prices.has(p.price)) &&
-          (!filters.toTryOnly || p.status === "a-tester"),
+          (filters.cuisines.size === 0 || filters.cuisines.has(p.cuisine)) &&
+          (filters.prices.size === 0 || filters.prices.has(p.price)),
       ),
     [filters],
   );
 
-  const results = useMemo(
-    () => (focusArr === null ? filtered : filtered.filter((p) => p.arrondissement === focusArr)),
-    [filtered, focusArr],
+  const filtered = useMemo(
+    () => (filters.status === "all" ? base : base.filter((p) => p.status === filters.status)),
+    [base, filters.status],
   );
+
+  const inArr = useCallback((list: Place[]) => (focusArr === null ? list : list.filter((p) => p.arrondissement === focusArr)), [focusArr]);
+  const results = useMemo(() => inArr(filtered), [inArr, filtered]);
 
   const counts = useMemo(() => {
     const cats = Object.fromEntries(Object.keys(CATEGORIES).map((k) => [k, 0])) as Record<Category, number>;
-    const menus: Record<Menu, number> = { poisson: 0, vege: 0 };
+    const cuisines = Object.fromEntries(Object.keys(CUISINES).map((k) => [k, 0])) as Record<Cuisine, number>;
     let halal = 0;
     for (const p of allPlaces) {
       cats[p.category]++;
-      if (p.menu) menus[p.menu]++;
+      cuisines[p.cuisine]++;
       if (isHalalCertified(p)) halal++;
     }
-    return { halal, cats, menus };
+    return { halal, cats, cuisines };
   }, []);
 
-  const mapPins = useMemo(
-    () => (selected && !filtered.includes(selected) ? [...filtered, selected] : filtered),
-    [filtered, selected],
-  );
+  // Quartiers : aucun pin tant qu'on n'a pas choisi d'arrondissement, puis ceux de l'arrondissement
+  const mapPins = useMemo(() => {
+    if (tab === "arr" && focusArr === null && !selected) return [];
+    return selected && !results.includes(selected) ? [...results, selected] : results;
+  }, [results, selected, tab, focusArr]);
 
   /* ---------- Caméra ---------- */
 
@@ -152,16 +158,18 @@ export default function App() {
       setSelectedId(id);
       setSurprised(false);
       setHome(false);
+      setCuisineOpen(false);
       flyToPlace(p);
     },
     [flyToPlace],
   );
 
   const closeCard = useCallback(() => {
-    if (selectedId) setSelectedId(null);
+    if (cuisineOpen) setCuisineOpen(false);
+    else if (selectedId) setSelectedId(null);
     else if (home) setHome(false);
     else setTab(null);
-  }, [selectedId, home]);
+  }, [selectedId, home, cuisineOpen]);
 
   const pickArr = useCallback(
     (n: number | null) => {
@@ -200,6 +208,7 @@ export default function App() {
   };
 
   const onTab = (t: DockTab) => {
+    setCuisineOpen(false);
     setSelectedId(null);
     setHome(false);
     setPickingMe(false);
@@ -222,6 +231,7 @@ export default function App() {
     setSelectedId(p.id);
     setSurprised(true);
     setHome(false);
+    setCuisineOpen(false);
     setPickingMe(false);
     flyToPlace(p);
   };
@@ -236,8 +246,16 @@ export default function App() {
     setSelectedId(null);
     setTab(null);
     setPickingMe(false);
+    setCuisineOpen(false);
     setHome(true);
-    flyToParis(true);
+    // Centre de Paris à zoom fixe, au milieu de la partie de carte visible
+    const pad = padding(true);
+    mapRef.current?.flyTo({
+      center: [PARIS.longitude, PARIS.latitude],
+      zoom: wide ? 12.2 : 11.4,
+      padding: wide ? pad : { top: 90, bottom: Math.round(window.innerHeight * 0.62), left: 0, right: 0 },
+      duration: 900,
+    });
   };
 
   /* ---------- Clavier ---------- */
@@ -293,6 +311,13 @@ export default function App() {
     </>
   );
 
+  const top = [...allPlaces].filter((p) => (p.rating ?? 0) >= 4).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
+  const highlight = top
+    ? { place: top, label: "Coup de cœur" }
+    : allPlaces.length
+      ? { place: allPlaces[allPlaces.length - 1], label: "Dernière adresse ajoutée" }
+      : null;
+
   let title: React.ReactNode = null;
   let subtitle: React.ReactNode = null;
   let cover: React.ReactNode = null;
@@ -300,9 +325,26 @@ export default function App() {
   let tall = false;
   let viewKey = "none";
 
-  if (selected) {
+  if (cuisineOpen) {
+    viewKey = "cuisines";
+    tall = true;
+    title = "Cuisine";
+    subtitle = "Choisis une ou plusieurs cuisines.";
+    body = (
+      <CuisinePicker
+        filters={filters}
+        setFilters={setFilters}
+        counts={counts.cuisines}
+        resultCount={results.length}
+        onDone={() => {
+          setCuisineOpen(false);
+          setTab("list");
+        }}
+      />
+    );
+  } else if (selected) {
     viewKey = `place-${selected.id}`;
-    cover = <PlaceCover place={selected} size="lg" className="h-[120px] shrink-0" />;
+    cover = <PlaceCover place={selected} size={wide ? "lg" : "md"} className={`${wide ? "h-[120px]" : "h-[84px]"} shrink-0`} />;
     title = selected.name;
     subtitle = (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -312,7 +354,7 @@ export default function App() {
             Tiré au sort
           </span>
         )}
-        {selected.cuisine}, {arrLabel(selected.arrondissement)}
+        {CUISINES[selected.cuisine].label}, {arrLabel(selected.arrondissement)}
       </span>
     );
     body = <PlaceCard place={selected} me={me} />;
@@ -322,9 +364,15 @@ export default function App() {
     tall = true;
     body = (
       <HomeCard
-        total={allPlaces.length}
-        quartiers={new Set(allPlaces.map((p) => p.arrondissement)).size}
-        halal={counts.halal}
+        tested={allPlaces.filter((p) => p.status === "teste").length}
+        toTry={allPlaces.filter((p) => p.status === "a-tester").length}
+        highlight={highlight}
+        onStatus={(st) => {
+          setFilters({ ...emptyFilters(), status: st });
+          setHome(false);
+          setTab("list");
+        }}
+        onSelect={select}
         onSurprise={surprise}
         onList={() => {
           setHome(false);
@@ -336,18 +384,19 @@ export default function App() {
     viewKey = "list";
     tall = true;
     title = focusArr ? `${arrShort(focusArr)}, ${ARR_NAMES[focusArr]}` : "Nos adresses";
-    subtitle = filteredHint
+    subtitle = hasActiveFilters({ ...filters, status: "all" }) || focusArr !== null
       ? `${results.length} adresse${results.length > 1 ? "s" : ""} avec ces filtres`
-      : `${allPlaces.length} adresses, testées ou à tester`;
+      : null;
     body = (
       <AddressesPanel
         places={results}
+        allForCounts={inArr(base)}
         filters={filters}
         setFilters={setFilters}
         me={me}
         onSelect={select}
         onAskLocation={locate}
-        showShelves={!filteredHint}
+        showShelf={!hasActiveFilters({ ...filters, status: "all" }) && focusArr === null && filters.status !== "a-tester"}
         empty={empty}
       />
     );
@@ -408,6 +457,14 @@ export default function App() {
           filters={filters}
           setFilters={setFiltersAndShow}
           counts={counts}
+          cuisineOpen={cuisineOpen}
+          onCuisine={() => {
+            if (cuisineOpen) setCuisineOpen(false);
+            else {
+              setCuisineOpen(true);
+              setPickingMe(false);
+            }
+          }}
           focusArr={focusArr}
           onClearArr={() => pickArr(null)}
           onSearchFocus={() => {

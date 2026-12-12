@@ -1,7 +1,7 @@
 import {
-  BadgeCheck, Coffee, Croissant, Fish, IceCreamCone, Leaf, Sandwich, UtensilsCrossed, type LucideIcon,
+  BadgeCheck, Coffee, Croissant, IceCreamCone, Sandwich, UtensilsCrossed, type LucideIcon,
 } from "lucide-react";
-import type { Category, Place } from "../data/types";
+import type { Category, Cuisine, Place } from "../data/types";
 
 type Info = { label: string; short: string; icon: LucideIcon; color: string };
 
@@ -14,10 +14,26 @@ export const CATEGORIES: Record<Category, Info> = {
   cafe: { label: "Cafés & thé", short: "Café", icon: Coffee, color: "var(--cat-cafe)" },
 };
 
-export const MENUS = {
-  poisson: { label: "Poisson", icon: Fish },
-  vege: { label: "Végé", icon: Leaf },
-} as const;
+/** Cuisines, dans l'ordre d'affichage du filtre. */
+export const CUISINES: Record<Cuisine, { label: string; hint: string }> = {
+  turque: { label: "Turque", hint: "Kebab, dürüm, pide" },
+  libanaise: { label: "Libanaise", hint: "Mezzés, chawarma, falafel" },
+  maghrebine: { label: "Maghrébine", hint: "Couscous, tajine, grillades" },
+  africaine: { label: "Africaine", hint: "Yassa, mafé, alloco" },
+  indienne: { label: "Indienne & pakistanaise", hint: "Curry, biryani, naan" },
+  japonaise: { label: "Japonaise", hint: "Ramen, udon, sushi" },
+  coreenne: { label: "Coréenne", hint: "Barbecue, bibimbap" },
+  chinoise: { label: "Chinoise", hint: "Nouilles, raviolis" },
+  thai: { label: "Thaï", hint: "Pad thaï, curry vert" },
+  vietnamienne: { label: "Vietnamienne", hint: "Phở, bò bún, bánh mì" },
+  italienne: { label: "Italienne", hint: "Pizza, pâtes" },
+  americaine: { label: "Américaine", hint: "Burger, poulet frit" },
+  mexicaine: { label: "Mexicaine", hint: "Tacos, burritos" },
+  francaise: { label: "Française", hint: "Bistrot, brasserie" },
+  sucre: { label: "Sucré", hint: "Glaces, pâtisseries, gaufres" },
+};
+
+export const cuisineLabel = (p: Place) => CUISINES[p.cuisine].label;
 
 export const HalalIcon = BadgeCheck;
 
@@ -40,7 +56,7 @@ export function halalSummary(p: Place): { title: string; detail: string; tone: "
     case "non":
       return {
         title: "Pas halal",
-        detail: h.note ?? (p.menu === "poisson" ? "Mais tout est poisson à la carte." : p.menu === "vege" ? "Mais tout est végétarien à la carte." : "La viande servie n’est pas halal."),
+        detail: h.note ?? "La viande servie n’est pas halal.",
         tone: "muted",
       };
     default:

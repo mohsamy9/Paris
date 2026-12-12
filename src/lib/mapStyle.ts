@@ -4,31 +4,35 @@ export const BASE_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
 const FR_NAME: ExpressionSpecification = ["coalesce", ["get", "name:fr"], ["get", "name"]];
 
-/** Palette claire aux couleurs nerazzurre : eau bleue, grands axes jaunes, libellés indigo. */
+/**
+ * Palette épurée façon applis de VTC (Uber, Bolt) : fond gris clair neutre,
+ * routes blanches, eau bleu pâle, parcs vert doux, libellés gris.
+ * Les couleurs vives sont laissées aux pins.
+ */
 const C = {
-  land: "#f5f6fb",
-  residential: "#eff1fa",
-  park: "#c6eac4",
-  wood: "#b4e0b2",
-  pitch: "#d3f0cf",
-  hospital: "#f4e9fb",
-  school: "#eef0ff",
-  water: "#8db2ff",
-  waterLabel: "#1b1d73",
-  building: "#e9ebf5",
-  buildingLine: "#dadeee",
+  land: "#f1f1ef",
+  residential: "#eeeeec",
+  park: "#d6ead0",
+  wood: "#cde5c6",
+  pitch: "#dcedd6",
+  hospital: "#efe9ec",
+  school: "#eeede8",
+  water: "#b8d6f2",
+  waterLabel: "#6f8fae",
+  building: "#e4e4e1",
+  buildingLine: "#dadad6",
   minor: "#ffffff",
-  minorCasing: "#d9dcee",
-  major: "#ffe27a",
-  majorCasing: "#efc443",
-  motorway: "#ffd347",
-  motorwayCasing: "#dfae2b",
-  rail: "#d0d3e6",
-  roadLabel: "#5d6080",
-  placeLabel: "#3a3fa8",
+  minorCasing: "#e1e1dd",
+  major: "#ffffff",
+  majorCasing: "#d4d4cf",
+  motorway: "#fdf3d1",
+  motorwayCasing: "#e6d7a6",
+  rail: "#dcdcd8",
+  roadLabel: "#8c8c88",
+  placeLabel: "#8a8a86",
 };
 
-const HIDDEN = /^(poi|airport|aeroway|building-3d|highway-shield|road_shield|natural_earth|boundary)/;
+const HIDDEN = /^(poi|airport|aeroway|building-3d|highway-shield|road_shield|natural_earth|boundary|road_one_way|.*rail_hatching|.*transit_rail)/;
 
 function paint(layer: LayerSpecification, key: string, value: unknown) {
   (layer as { paint?: Record<string, unknown> }).paint ??= {};
@@ -76,6 +80,11 @@ export async function loadBrightStyle(): Promise<StyleSpecification> {
   style.layers = style.layers.filter((l) => !HIDDEN.test(l.id));
   for (const l of style.layers) {
     recolor(l);
+    // Les arrondissements sont dessinés par nous : on retire les libellés « 9e arrondissement » du fond
+    if (l.id === "label_other") {
+      const f = (l as { filter?: unknown }).filter;
+      (l as { filter?: unknown }).filter = ["all", f ?? true, ["!", ["in", "rrondissement", ["coalesce", ["get", "name:fr"], ["get", "name"], ""]]]];
+    }
     if (l.type === "symbol") {
       const field = JSON.stringify(l.layout?.["text-field"] ?? "");
       if (/name/.test(field)) (l.layout as Record<string, unknown>)["text-field"] = FR_NAME;

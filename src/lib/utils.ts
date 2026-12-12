@@ -1,4 +1,5 @@
 import type { Place } from "../data/types";
+import { CUISINES } from "./categories";
 
 export const PARIS = { longitude: 2.3488, latitude: 48.8566, zoom: 12.2 };
 
@@ -8,7 +9,7 @@ export function normalize(s: string) {
 
 export function matchesQuery(p: Place, q: string) {
   if (!q.trim()) return true;
-  const hay = normalize([p.name, p.cuisine, p.address, ...p.tags].join(" "));
+  const hay = normalize([p.name, CUISINES[p.cuisine].label, p.specialty, p.address, ...p.tags].join(" "));
   return normalize(q)
     .split(/\s+/)
     .filter(Boolean)

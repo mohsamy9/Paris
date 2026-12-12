@@ -56,7 +56,7 @@ export function NearPanel({ state, error, me, places, onRetry, onManual, onPickO
         {near.length === 0 ? (
           <p className="px-4 py-4 text-[14px] text-[var(--ink-2)]">Aucune adresse avec ces filtres.</p>
         ) : (
-          <ul className="px-2">
+          <ul className="space-y-2 px-3">
             {near.map((p) => (
               <li key={p.id}>
                 <Row place={p} me={me} onSelect={onSelect} />

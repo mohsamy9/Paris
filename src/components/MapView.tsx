@@ -107,6 +107,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
         <Layer
           id="arr-label"
           type="symbol"
+          filter={["!=", ["get", "c_ar"], focus]}
           layout={{
             visibility: pickingArr ? "visible" : "none",
             "text-field": [
@@ -129,7 +130,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           key={p.id}
           place={p}
           selected={p.id === selectedId}
-          dimmed={(pickingArr && focusArr === null) || (focusArr !== null && p.arrondissement !== focusArr && p.id !== selectedId)}
+          dimmed={false}
           showLabel={zoom >= 14}
           onSelect={onSelect}
         />

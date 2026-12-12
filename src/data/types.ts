@@ -5,6 +5,12 @@ export type Category = "restaurant" | "street-food" | "brunch" | "dessert" | "ca
  * Halal : "certifie" = on connaît l'organisme de certification.
  * C'est ce statut qui fait apparaître l'adresse dans le filtre Halal.
  */
+/** Type de cuisine : sert au filtre « Cuisine ». */
+export type Cuisine =
+  | "turque" | "libanaise" | "maghrebine" | "africaine" | "indienne"
+  | "japonaise" | "coreenne" | "chinoise" | "thai" | "vietnamienne"
+  | "italienne" | "americaine" | "mexicaine" | "francaise" | "sucre";
+
 export type HalalStatus = "certifie" | "declare" | "options" | "non" | "inconnu";
 
 export type Place = {
@@ -12,9 +18,9 @@ export type Place = {
   name: string;
   category: Category;
   halal: { status: HalalStatus; certifier?: string; note?: string };
-  /** Carte entièrement poisson ou entièrement végétarienne */
-  menu?: "poisson" | "vege";
-  cuisine: string;
+  cuisine: Cuisine;
+  /** Ce qu'on y mange, en clair : « Udon », « Waffle burgers et poulet frit » */
+  specialty: string;
   address: string;
   arrondissement: number;
   lat: number;

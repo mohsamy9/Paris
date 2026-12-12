@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Bookmark, Copy, Fish, Footprints, Globe, Leaf, MapPin, Share, Star } from "lucide-react";
+import { ArrowUpRight, Bookmark, Copy, Footprints, Globe, MapPin, Share, Star } from "lucide-react";
 import type { Place } from "../data/types";
-import { HalalIcon, cat, halalSummary } from "../lib/categories";
+import { HalalIcon, cat, cuisineLabel, halalSummary } from "../lib/categories";
 import { openIn, walkMinutes, type LatLng } from "../lib/geo";
 import { distance, formatDistance, priceLabel } from "../lib/utils";
 
@@ -124,18 +124,15 @@ export function PlaceCard({ place, me }: Props) {
           ) : null}
         </div>
         <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--ink-2)]">
-          {place.review ?? (place.status === "a-tester" ? "Pas encore testé." : "Pas encore d’avis écrit.")}
+          {place.review ?? (place.status === "a-tester" ? `On veut tester : ${place.specialty.toLowerCase()}.` : "Pas encore d’avis écrit.")}
         </p>
         <ul className="mt-3 flex flex-wrap gap-1.5">
           <li className="rounded-full px-2.5 py-1 text-[12px] font-bold text-white" style={{ background: c.color }}>
             {c.short}
           </li>
-          {place.menu && (
-            <li className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro)]">
-              {place.menu === "poisson" ? <Fish size={12} aria-hidden /> : <Leaf size={12} aria-hidden />}
-              {place.menu === "poisson" ? "Tout poisson" : "100 % végé"}
-            </li>
-          )}
+          <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro)]">
+            {cuisineLabel(place)}
+          </li>
           <li className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-bold">
             {priceLabel(place.price)}
             {place.priceNote && <span className="font-medium text-[var(--ink-2)]">, {place.priceNote.toLowerCase()}</span>}

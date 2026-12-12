@@ -1,32 +1,32 @@
 import { forwardRef } from "react";
-import { Bookmark, Search, X } from "lucide-react";
-import type { Category } from "../data/types";
-import { CATEGORIES, HalalIcon, MENUS } from "../lib/categories";
+import { ChevronDown, Search, X } from "lucide-react";
+import type { Category, Cuisine } from "../data/types";
+import { CATEGORIES, CUISINES, HalalIcon } from "../lib/categories";
 import { ARR_NAMES } from "../lib/arrondissements";
 import { arrShort } from "../lib/utils";
 
-export type Menu = keyof typeof MENUS;
+export type StatusFilter = "all" | "teste" | "a-tester";
 
 export type Filters = {
   query: string;
   halal: boolean;
   cats: Set<Category>;
-  menus: Set<Menu>;
+  cuisines: Set<Cuisine>;
   prices: Set<1 | 2 | 3>;
-  toTryOnly: boolean;
+  status: StatusFilter;
 };
 
 export const emptyFilters = (): Filters => ({
   query: "",
   halal: false,
   cats: new Set(),
-  menus: new Set(),
+  cuisines: new Set(),
   prices: new Set(),
-  toTryOnly: false,
+  status: "all",
 });
 
 export const hasActiveFilters = (f: Filters) =>
-  f.query.trim() !== "" || f.halal || f.cats.size > 0 || f.menus.size > 0 || f.prices.size > 0 || f.toTryOnly;
+  f.query.trim() !== "" || f.halal || f.cats.size > 0 || f.cuisines.size > 0 || f.prices.size > 0 || f.status !== "all";
 
 export function toggle<T>(set: Set<T>, v: T) {
   const next = new Set(set);
@@ -38,7 +38,9 @@ export function toggle<T>(set: Set<T>, v: T) {
 type Props = {
   filters: Filters;
   setFilters: (f: Filters) => void;
-  counts: { halal: number; cats: Record<Category, number>; menus: Record<Menu, number> };
+  counts: { halal: number; cats: Record<Category, number> };
+  cuisineOpen: boolean;
+  onCuisine: () => void;
   focusArr: number | null;
   onClearArr: () => void;
   onSearchFocus: () => void;
@@ -47,7 +49,7 @@ type Props = {
 };
 
 export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
-  { filters, setFilters, counts, focusArr, onClearArr, onSearchFocus, onLogo, wide },
+  { filters, setFilters, counts, cuisineOpen, onCuisine, focusArr, onClearArr, onSearchFocus, onLogo, wide },
   inputRef,
 ) {
   const chip =
@@ -132,6 +134,20 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           {n(counts.halal, filters.halal)}
         </button>
 
+        <button
+          type="button"
+          aria-expanded={cuisineOpen}
+          onClick={onCuisine}
+          className={`${chip} ${filters.cuisines.size ? on : idle}`}
+        >
+          {filters.cuisines.size === 1
+            ? CUISINES[[...filters.cuisines][0]].label
+            : filters.cuisines.size > 1
+              ? `${filters.cuisines.size} cuisines`
+              : "Cuisine"}
+          <ChevronDown size={15} strokeWidth={2.6} className={`transition-transform ${cuisineOpen ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+
         {(Object.keys(CATEGORIES) as Category[]).map((c) => {
           const active = filters.cats.has(c);
           const Icon = CATEGORIES[c].icon;
@@ -150,32 +166,6 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           );
         })}
 
-        {(Object.keys(MENUS) as Menu[]).map((m) => {
-          const active = filters.menus.has(m);
-          const Icon = MENUS[m].icon;
-          return (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setFilters({ ...filters, menus: toggle(filters.menus, m) })}
-              className={`${chip} ${active ? on : idle}`}
-            >
-              <Icon size={15} strokeWidth={2.4} aria-hidden />
-              {MENUS[m].label}
-              {n(counts.menus[m], active)}
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          aria-pressed={filters.toTryOnly}
-          onClick={() => setFilters({ ...filters, toTryOnly: !filters.toTryOnly })}
-          className={`${chip} ${filters.toTryOnly ? on : idle}`}
-        >
-          <Bookmark size={15} strokeWidth={2.4} aria-hidden />À tester
-        </button>
       </div>
     </div>
   );

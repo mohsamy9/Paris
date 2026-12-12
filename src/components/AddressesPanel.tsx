@@ -1,28 +1,30 @@
 import { useMemo, useState } from "react";
-import { Bookmark, Fish, Leaf, Star } from "lucide-react";
+import { Bookmark, Star } from "lucide-react";
 import type { Place } from "../data/types";
-import { cat } from "../lib/categories";
+import { cuisineLabel } from "../lib/categories";
 import { walkMinutes, type LatLng } from "../lib/geo";
 import { arrLabel, distance, formatDistance, priceLabel } from "../lib/utils";
 import { PlaceCover } from "./PlaceCover";
-import { toggle, type Filters } from "./TopBar";
+import { toggle, type Filters, type StatusFilter } from "./TopBar";
 
 type Sort = "pourtoi" | "proches" | "prix";
 
 type Props = {
   places: Place[];
+  /** Résultats sans le filtre testé / à tester, pour les compteurs */
+  allForCounts: Place[];
   filters: Filters;
   setFilters: (f: Filters) => void;
   me: LatLng | null;
   onSelect: (id: string) => void;
   onAskLocation: () => void;
-  showShelves: boolean;
+  showShelf: boolean;
   empty: React.ReactNode;
 };
 
 const score = (p: Place) => (p.rating ?? 0) * 10 + (p.status === "teste" ? 1 : 0);
 
-export function AddressesPanel({ places, filters, setFilters, me, onSelect, onAskLocation, showShelves, empty }: Props) {
+export function AddressesPanel({ places, allForCounts, filters, setFilters, me, onSelect, onAskLocation, showShelf, empty }: Props) {
   const [sort, setSort] = useState<Sort>("pourtoi");
 
   const sorted = useMemo(() => {
@@ -34,72 +36,105 @@ export function AddressesPanel({ places, filters, setFilters, me, onSelect, onAs
   }, [places, sort, me]);
 
   const favorites = places.filter((p) => (p.rating ?? 0) >= 4);
-  const toTry = places.filter((p) => p.status === "a-tester");
-  const tested = places.filter((p) => p.status === "teste");
-  const shelf = favorites.length ? { title: "Coups de cœur", items: favorites } : { title: "Déjà testées", items: tested };
+  const nTested = allForCounts.filter((p) => p.status === "teste").length;
+  const nToTry = allForCounts.length - nTested;
 
-  const seg = (on: boolean) =>
-    `h-8 rounded-lg px-3 text-[13px] font-bold transition-colors ${on ? "bg-white text-[var(--azzurro)] shadow-sm" : "text-[var(--ink-2)] hover:text-[var(--ink)]"}`;
+  const tabs: [StatusFilter, string, number][] = [
+    ["all", "Toutes", allForCounts.length],
+    ["teste", "Testées", nTested],
+    ["a-tester", "À tester", nToTry],
+  ];
+
+  const pill = (on: boolean) =>
+    `h-8 shrink-0 rounded-full px-3 text-[13px] font-bold transition-colors ${
+      on ? "bg-[var(--nero)] text-white" : "bg-white text-[var(--ink)] shadow-[var(--shadow-chip)]"
+    }`;
 
   return (
     <div className="pb-4">
-      {/* Tri et budget */}
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
-        <div className="flex rounded-xl bg-[var(--fill)] p-1" role="radiogroup" aria-label="Trier">
-          {(
-            [
-              ["pourtoi", "Pour toi"],
-              ["proches", "Proches"],
-              ["prix", "Prix"],
-            ] as const
-          ).map(([k, label]) => (
+      {/* Testées / à tester : le cœur du carnet */}
+      <div className="mx-4 grid grid-cols-3 gap-1 rounded-2xl bg-[var(--fill)] p-1" role="radiogroup" aria-label="Statut">
+        {tabs.map(([k, label, n]) => {
+          const on = filters.status === k;
+          return (
             <button
               key={k}
               type="button"
               role="radio"
-              aria-checked={sort === k}
-              onClick={() => {
-                setSort(k);
-                if (k === "proches" && !me) onAskLocation();
-              }}
-              className={seg(sort === k)}
+              aria-checked={on}
+              onClick={() => setFilters({ ...filters, status: k })}
+              className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-[14px] font-bold transition-colors ${
+                on ? "bg-white text-[var(--azzurro)] shadow-sm" : "text-[var(--ink-2)]"
+              }`}
             >
               {label}
+              <span className={`text-[12px] ${on ? "text-[var(--azzurro)]/70" : "text-[var(--ink-3)]"}`}>{n}</span>
             </button>
-          ))}
-        </div>
-        <div className="flex gap-1" role="group" aria-label="Budget">
-          {([1, 2, 3] as const).map((p) => {
-            const on = filters.prices.has(p);
-            return (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={on}
-                aria-label={`Budget ${priceLabel(p)}`}
-                onClick={() => setFilters({ ...filters, prices: toggle(filters.prices, p) })}
-                className={`h-8 rounded-lg px-2.5 text-[13px] font-bold transition-colors ${
-                  on ? "bg-[var(--nero)] text-white" : "bg-[var(--fill)] text-[var(--ink-2)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {priceLabel(p)}
-              </button>
-            );
-          })}
-        </div>
+          );
+        })}
+      </div>
+
+      {/* Tri et budget sur une ligne qui défile */}
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-3 pb-3" role="group" aria-label="Trier et filtrer">
+        {(
+          [
+            ["pourtoi", "Pour toi"],
+            ["proches", "Les plus proches"],
+            ["prix", "Les moins chers"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={sort === k}
+            onClick={() => {
+              setSort(k);
+              if (k === "proches" && !me) onAskLocation();
+            }}
+            className={pill(sort === k)}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="mx-1 w-px shrink-0 self-stretch bg-[var(--hairline)]" aria-hidden />
+        {([1, 2, 3] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={filters.prices.has(p)}
+            aria-label={`Budget ${priceLabel(p)}`}
+            onClick={() => setFilters({ ...filters, prices: toggle(filters.prices, p) })}
+            className={pill(filters.prices.has(p))}
+          >
+            {priceLabel(p)}
+          </button>
+        ))}
       </div>
 
       {places.length === 0 ? (
         <div className="px-6 pt-2 pb-6 text-center">{empty}</div>
       ) : (
         <>
-          {showShelves && shelf.items.length > 0 && <Shelf title={shelf.title} items={shelf.items} me={me} onSelect={onSelect} />}
-          {showShelves && toTry.length > 0 && <Shelf title="On veut tester" items={toTry} me={me} onSelect={onSelect} />}
+          {showShelf && favorites.length > 0 && (
+            <section className="pb-2" aria-label="Coups de cœur">
+              <h3 className="font-display px-4 pb-2 text-[17px] font-extrabold tracking-[-0.02em]">Coups de cœur</h3>
+              <ul className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto px-4 pb-2">
+                {favorites.map((p) => (
+                  <li key={p.id} className="snap-start">
+                    <button type="button" onClick={() => onSelect(p.id)} className="w-[150px] text-left">
+                      <PlaceCover place={p} className="h-[104px] w-full rounded-[18px] shadow-[0_6px_16px_-8px_rgb(27_29_115/0.6)]" />
+                      <span className="mt-1.5 block truncate text-[14.5px] font-bold">{p.name}</span>
+                      <span className="block truncate text-[12.5px] text-[var(--ink-2)]">
+                        {cuisineLabel(p)}, {arrLabel(p.arrondissement)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-          <h3 className="font-display px-4 pt-2 pb-1 text-[17px] font-extrabold tracking-[-0.02em]">
-            {showShelves ? "Toutes les adresses" : `${places.length} résultat${places.length > 1 ? "s" : ""}`}
-          </h3>
-          <ul className="px-2" aria-label="Adresses">
+          <ul className="space-y-2 px-3" aria-label="Adresses">
             {sorted.map((p) => (
               <li key={p.id}>
                 <Row place={p} me={me} onSelect={onSelect} />
@@ -112,72 +147,44 @@ export function AddressesPanel({ places, filters, setFilters, me, onSelect, onAs
   );
 }
 
-function Shelf({ title, items, me, onSelect }: { title: string; items: Place[]; me: LatLng | null; onSelect: (id: string) => void }) {
-  return (
-    <section className="pb-3" aria-label={title}>
-      <h3 className="font-display px-4 pb-2 text-[17px] font-extrabold tracking-[-0.02em]">{title}</h3>
-      <ul className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">
-        {items.map((p) => (
-          <li key={p.id} className="snap-start">
-            <button type="button" onClick={() => onSelect(p.id)} className="group w-[148px] text-left">
-              <PlaceCover
-                place={p}
-                className="h-[108px] w-full rounded-[18px] shadow-[0_6px_16px_-8px_rgb(27_29_115/0.6)] transition-transform group-hover:-translate-y-0.5"
-              />
-              <span className="mt-1.5 block truncate text-[14.5px] font-bold">{p.name}</span>
-              <span className="block truncate text-[12.5px] text-[var(--ink-2)]">
-                {p.cuisine}
-                {me ? `, ${formatDistance(distance(me, p))}` : `, ${arrLabel(p.arrondissement)}`}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 export function Row({ place: p, me, onSelect }: { place: Place; me: LatLng | null; onSelect: (id: string) => void }) {
-  const c = cat(p);
   const m = me ? distance(me, p) : null;
   return (
     <button
       type="button"
       onClick={() => onSelect(p.id)}
-      className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors hover:bg-[var(--fill)] active:bg-[var(--fill-strong)]"
+      className="flex w-full items-center gap-3 rounded-[18px] bg-white p-2 pr-3 text-left shadow-[0_1px_6px_-2px_rgb(27_29_115/0.18)] transition-transform active:scale-[0.98]"
     >
-      <PlaceCover place={p} size="sm" className="size-[52px] shrink-0 rounded-[15px]" />
+      <PlaceCover place={p} size="sm" className="size-[60px] shrink-0 rounded-[14px]" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-[15.5px] font-bold">{p.name}</span>
-          {p.status === "a-tester" && (
-            <Bookmark size={12} className="shrink-0 fill-[var(--azzurro)] text-[var(--azzurro)]" aria-label="À tester" />
-          )}
-        </span>
-        <span className="block truncate text-[13px] text-[var(--ink-2)]">
-          {p.cuisine}, {arrLabel(p.arrondissement)}
-        </span>
-        <span className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold">
-          <span className="rounded-md px-1.5 py-px text-white" style={{ background: c.color }}>
-            {c.short}
+        <span className="block truncate text-[15.5px] leading-tight font-bold">{p.name}</span>
+        <span className="mt-0.5 block truncate text-[13px] text-[var(--ink-2)]">{p.specialty}</span>
+        <span className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-2)]">
+          <span className="truncate">
+            {cuisineLabel(p)}, {arrLabel(p.arrondissement)}
           </span>
-          <span className="text-[var(--ink-2)]">{priceLabel(p.price)}</span>
-          {p.menu === "poisson" && <Fish size={13} className="text-[var(--azzurro)]" aria-label="Tout poisson" />}
-          {p.menu === "vege" && <Leaf size={13} className="text-[var(--azzurro)]" aria-label="Végé" />}
-          {p.rating ? (
-            <span className="flex items-center gap-0.5 text-[var(--ink)]">
-              <Star size={12} className="fill-[var(--gold)] text-[var(--gold)]" aria-hidden />
-              {p.rating}
-            </span>
-          ) : null}
         </span>
       </span>
-      {m !== null && (
-        <span className="shrink-0 text-right tabular-nums">
-          <span className="block text-[14px] font-bold">{walkMinutes(m)} min</span>
-          <span className="block text-[12px] text-[var(--ink-2)]">{formatDistance(m)}</span>
-        </span>
-      )}
+      <span className="flex shrink-0 flex-col items-end gap-1 text-right tabular-nums">
+        {m !== null ? (
+          <>
+            <span className="text-[14px] font-bold">{walkMinutes(m)} min</span>
+            <span className="text-[12px] text-[var(--ink-2)]">{formatDistance(m)}</span>
+          </>
+        ) : p.status === "a-tester" ? (
+          <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--azzurro)]">
+            <Bookmark size={11} className="fill-current" aria-hidden />À tester
+          </span>
+        ) : p.rating ? (
+          <span className="flex items-center gap-0.5 text-[13px] font-bold">
+            <Star size={13} className="fill-[var(--gold)] text-[var(--gold)]" aria-hidden />
+            {p.rating}
+          </span>
+        ) : (
+          <span className="rounded-full bg-[var(--fill)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ink-2)]">Testée</span>
+        )}
+        {m === null && <span className="text-[12.5px] font-bold text-[var(--ink-2)]">{priceLabel(p.price)}</span>}
+      </span>
     </button>
   );
 }

@@ -52,17 +52,19 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
     if (mapInstance.current) applyTheme(mapInstance.current, theme);
   }, [theme, applyTheme]);
 
-  // Choix d'un arrondissement : on retire les noms de lieux du fond, qui se superposeraient aux nôtres
+  // Choix d'un arrondissement (vue de tout Paris) : on retire les noms de lieux du fond,
+  // qui se superposeraient aux nôtres ; ils reviennent dès qu'un arrondissement est choisi
+  const hideBaseLabels = pickingArr && focusArr === null;
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
     try {
-      map.setConfigProperty("basemap", "showPlaceLabels", !pickingArr);
-      map.setConfigProperty("basemap", "showPointOfInterestLabels", !pickingArr);
+      map.setConfigProperty("basemap", "showPlaceLabels", !hideBaseLabels);
+      map.setConfigProperty("basemap", "showPointOfInterestLabels", !hideBaseLabels);
     } catch {
       /* style pas encore prêt */
     }
-  }, [pickingArr]);
+  }, [hideBaseLabels]);
 
   if (!MAPBOX_TOKEN) {
     return (
@@ -120,7 +122,12 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           type="fill"
           slot="middle"
           filter={["!=", ["get", "c_ar"], focus]}
-          paint={{ "fill-color": K.veil, "fill-opacity": focusArr ? 0.6 : 0, "fill-opacity-transition": { duration: 400 } }}
+          paint={{
+            "fill-color": K.veil,
+            "fill-opacity": focusArr ? 0.6 : 0,
+            "fill-opacity-transition": { duration: 400 },
+            "fill-emissive-strength": 1,
+          }}
         />
         <Layer
           id="arr-fill"
@@ -128,6 +135,8 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           slot="middle"
           paint={{
             "fill-color": K.blue,
+            // insensible à l'éclairage « nuit » du style Standard, qui assombrirait nos couleurs
+            "fill-emissive-strength": 1,
             "fill-opacity": ["case", ["==", ["get", "c_ar"], focus], 0.12, pickingArr ? ["case", ["==", ["%", ["get", "c_ar"], 2], 0], 0.1, 0.04] : 0],
           }}
         />
@@ -138,6 +147,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           layout={{ "line-join": "round" }}
           paint={{
             "line-color": K.blue,
+            "line-emissive-strength": 1,
             "line-width": ["case", ["==", ["get", "c_ar"], focus], 3.5, showArr ? 1.8 : 1],
             "line-opacity": ["case", ["==", ["get", "c_ar"], focus], 1, pickingArr ? 0.75 : focusArr ? 0 : 0.2],
             "line-dasharray": showArr ? [1, 0] : [2, 2],
@@ -164,7 +174,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
             "text-line-height": 1.05,
             "text-allow-overlap": true,
           }}
-          paint={{ "text-color": K.label, "text-halo-color": K.halo, "text-halo-width": 2.2 }}
+          paint={{ "text-color": K.label, "text-halo-color": K.halo, "text-halo-width": 2.2, "text-emissive-strength": 1 }}
         />
       </Source>
 

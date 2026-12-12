@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Bricolage Grotesque", -apple-system, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #a1a1a6;
+  --glass: rgb(250 250 248 / 0.82);
+  --glass-solid: #fafaf8;
+  --raised: #ffffff;
+  --fill: rgb(118 118 128 / 0.12);
+  --fill-strong: rgb(118 118 128 / 0.2);
+  --hairline: rgb(0 0 0 / 0.08);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 28px rgb(0 0 0 / 0.14);
+
+  --diet-halal: #0b7a5c;
+  --diet-poisson: #1f63c6;
+  --diet-vege: #8a3fa0;
+  --diet-unknown: #8e8e93;
+  --me: #0a84ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --ink-3: #6e6e73;
+    --glass: rgb(32 33 36 / 0.8);
+    --glass-solid: #202124;
+    --raised: #2c2d30;
+    --fill: rgb(118 118 128 / 0.24);
+    --fill-strong: rgb(118 118 128 / 0.36);
+    --hairline: rgb(255 255 255 / 0.08);
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.45);
+
+    --diet-halal: #2fb58c;
+    --diet-poisson: #4d8ef0;
+    --diet-vege: #b66bcc;
+    --diet-unknown: #8e8e93;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--glass-solid);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: var(--shadow-float);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass { background: var(--glass-solid); }
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--me);
+  outline-offset: 2px;
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Carte : on cache les contrôles par défaut, on garde l'attribution discrète */
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  background: var(--glass) !important;
+  color: var(--ink-2);
+}
+.maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.maplibregl-ctrl-bottom-right { margin-bottom: env(safe-area-inset-bottom); }
+
+/* Halo de texte pour les étiquettes de pin, comme les noms de rues */
+.pin-label {
+  text-shadow:
+    0 0 2px var(--glass-solid),
+    0 0 2px var(--glass-solid),
+    0 0 4px var(--glass-solid);
+}
+
+@keyframes me-pulse {
+  from { transform: scale(1); opacity: 0.5; }
+  to { transform: scale(3); opacity: 0; }
+}
+.me-pulse { animation: me-pulse 2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .me-pulse { animation: none; }
+}

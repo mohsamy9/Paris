@@ -34,13 +34,16 @@ export function getPosition(): Promise<LatLng> {
 
 export type Suggestion = { label: string; detail: string; lat: number; lng: number };
 
-/** Recherche d'un lieu dans Paris (adresse, métro, monument) via Photon / OpenStreetMap. */
-export async function searchPlace(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=6&lat=48.8566&lon=2.3522&bbox=2.22,48.80,2.47,48.91`;
+const BBOX = { minLng: 2.22, minLat: 48.8, maxLng: 2.47, maxLat: 48.91 };
+const inParis = (s: Suggestion) =>
+  s.lng >= BBOX.minLng && s.lng <= BBOX.maxLng && s.lat >= BBOX.minLat && s.lat <= BBOX.maxLat;
+
+/** Photon (OpenStreetMap) : bon pour les stations de métro et les lieux connus. */
+async function photon(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=6&lat=48.8566&lon=2.3522&bbox=${BBOX.minLng},${BBOX.minLat},${BBOX.maxLng},${BBOX.maxLat}`;
   const res = await fetch(url, { signal });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error(`photon ${res.status}`);
   const json = await res.json();
-  const seen = new Set<string>();
   return (json.features ?? []).map((f: { properties: Record<string, string>; geometry: { coordinates: [number, number] } }) => {
     const p = f.properties;
     const street = [p.housenumber, p.street].filter(Boolean).join(" ");
@@ -51,12 +54,42 @@ export async function searchPlace(q: string, signal?: AbortSignal): Promise<Sugg
       lat: f.geometry.coordinates[1],
       lng: f.geometry.coordinates[0],
     };
-  }).filter((s: Suggestion) => {
-    const key = `${s.label}|${s.detail}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
   });
+}
+
+/** Géoplateforme de l'IGN (service public) : bon pour les adresses. */
+async function ign(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const url = `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&limit=6&lat=48.8566&lon=2.3522`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`ign ${res.status}`);
+  const json = await res.json();
+  return (json.features ?? []).map((f: { properties: Record<string, string>; geometry: { coordinates: [number, number] } }) => ({
+    label: f.properties.name ?? f.properties.label,
+    detail: [f.properties.postcode, f.properties.city].filter(Boolean).join(" "),
+    lat: f.geometry.coordinates[1],
+    lng: f.geometry.coordinates[0],
+  }));
+}
+
+/**
+ * Recherche d'un lieu dans Paris : les deux services en parallèle,
+ * pour que la recherche marche même si l'un des deux est indisponible.
+ */
+export async function searchPlace(q: string, signal?: AbortSignal): Promise<Suggestion[]> {
+  const [a, b] = await Promise.allSettled([photon(q, signal), ign(q, signal)]);
+  const all = [
+    ...(a.status === "fulfilled" ? a.value : []),
+    ...(b.status === "fulfilled" ? b.value : []),
+  ].filter(inParis);
+  const seen = new Set<string>();
+  return all
+    .filter((s) => {
+      const key = `${s.label.toLowerCase()}|${s.lat.toFixed(3)},${s.lng.toFixed(3)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 7);
 }
 
 /** Liens pour ouvrir l'adresse dans les applis de navigation. */

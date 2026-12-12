@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "maplibre-gl/dist/maplibre-gl.css";
+@import "mapbox-gl/dist/mapbox-gl.css";
 
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -140,17 +140,17 @@ label:has(> input[type="search"]:focus-visible) {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-.maplibregl-ctrl-attrib {
-  font-size: 10px;
-  background: var(--glass) !important;
-  color: var(--ink-2);
-}
-:root:not([data-theme="light"]) .maplibregl-ctrl-attrib-button { filter: invert(1); }
-.maplibregl-ctrl-attrib a { color: var(--ink-2); }
-/* Crédits OpenStreetMap : obligatoires, posés au-dessus de la console */
-.maplibregl-ctrl-bottom-right {
+/* Logo et crédits Mapbox / OpenStreetMap : obligatoires, posés au-dessus de la console */
+.mapboxgl-ctrl-bottom-left,
+.mapboxgl-ctrl-bottom-right {
   bottom: calc(84px + env(safe-area-inset-bottom));
 }
+.mapboxgl-ctrl-attrib.mapboxgl-compact {
+  background: var(--glass);
+  color: var(--ink-2);
+}
+.mapboxgl-ctrl-attrib a { color: var(--ink-2); }
+:root:not([data-theme="light"]) .mapboxgl-ctrl-attrib-button { filter: invert(1); }
 
 @keyframes me-pulse {
   from { transform: scale(1); opacity: 0.45; }

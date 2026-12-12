@@ -1,18 +1,18 @@
-import { forwardRef, useEffect, useState } from "react";
-import Map, { Layer, Marker, Source, type MapLayerMouseEvent, type MapRef } from "react-map-gl/maplibre";
-import type { StyleSpecification } from "maplibre-gl";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import Map, { AttributionControl, Layer, Marker, Source, type MapMouseEvent, type MapRef } from "react-map-gl/mapbox";
+import type { Map as MapboxMap } from "mapbox-gl";
 import type { Place } from "../data/types";
 import type { MyPosition } from "../lib/geo";
-import { MAP_FONT, STYLE_URL, loadStyle } from "../lib/mapStyle";
+import { BASEMAP, MAPBOX_TOKEN, MAP_FONT, MAP_STYLE } from "../lib/mapStyle";
 import type { Theme } from "../lib/theme";
 import { PARIS } from "../lib/utils";
 import { Pin } from "./Pin";
 
 const NONE = -1;
 
-const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string; station: string }> = {
-  dark: { blue: "#3434ff", veil: "#07071a", label: "#e2e2ff", halo: "#07071a", station: "#8c8cff" },
-  light: { blue: "#2a22f5", veil: "#ffffff", label: "#1a159c", halo: "#ffffff", station: "#3b45c4" },
+const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string }> = {
+  dark: { blue: "#3434ff", veil: "#07071a", label: "#e2e2ff", halo: "#07071a" },
+  light: { blue: "#2a22f5", veil: "#ffffff", label: "#1a159c", halo: "#ffffff" },
 };
 
 type Props = {
@@ -34,26 +34,49 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
   { theme, places, selectedId, me, focusArr, pickingArr, pickingMe, onSelect, onPickArr, onPickMe, onBackgroundClick, onReady },
   ref,
 ) {
-  const [style, setStyle] = useState<StyleSpecification | string | null>(null);
   const [zoom, setZoom] = useState(PARIS.zoom);
+  const mapInstance = useRef<MapboxMap | null>(null);
+
+  // Applique les réglages du fond (jour / nuit nerazzurra) sans recharger la carte
+  const applyTheme = useCallback((map: MapboxMap, t: Theme) => {
+    for (const [k, v] of Object.entries(BASEMAP[t])) {
+      try {
+        map.setConfigProperty("basemap", k, v);
+      } catch {
+        /* propriété absente d'une version du style : on l'ignore */
+      }
+    }
+  }, []);
 
   useEffect(() => {
-    let alive = true;
-    loadStyle(theme)
-      .then((s) => alive && setStyle(s))
-      .catch(() => alive && setStyle(STYLE_URL[theme]));
-    return () => {
-      alive = false;
-    };
-  }, [theme]);
+    if (mapInstance.current) applyTheme(mapInstance.current, theme);
+  }, [theme, applyTheme]);
 
-  if (!style) return <div className="absolute inset-0 bg-[var(--bg)]" />;
+  // Choix d'un arrondissement : on retire les noms de lieux du fond, qui se superposeraient aux nôtres
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map) return;
+    try {
+      map.setConfigProperty("basemap", "showPlaceLabels", !pickingArr);
+      map.setConfigProperty("basemap", "showPointOfInterestLabels", !pickingArr);
+    } catch {
+      /* style pas encore prêt */
+    }
+  }, [pickingArr]);
+
+  if (!MAPBOX_TOKEN) {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg)] p-6 text-center text-[14px] text-[var(--ink-2)]">
+        Carte indisponible : la clé Mapbox (VITE_MAPBOX_TOKEN) n’est pas configurée.
+      </div>
+    );
+  }
   const K = COLORS[theme];
 
   const focus = focusArr ?? NONE;
   const showArr = pickingArr || focusArr !== null;
 
-  const onClick = (e: MapLayerMouseEvent) => {
+  const onClick = (e: MapMouseEvent) => {
     if (pickingMe) return onPickMe(e.lngLat.lat, e.lngLat.lng);
     const n = e.features?.[0]?.properties?.c_ar;
     if (pickingArr && typeof n === "number") onPickArr(n);
@@ -66,62 +89,43 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
       initialViewState={PARIS}
       minZoom={10}
       maxZoom={19}
-      mapStyle={style}
+      mapboxAccessToken={MAPBOX_TOKEN}
+      mapStyle={MAP_STYLE}
+      projection="mercator"
+      language="fr"
+      config={{ basemap: BASEMAP[theme] }}
       style={{ position: "absolute", inset: 0 }}
-      attributionControl={{ compact: true }}
+      attributionControl={false}
+      logoPosition="bottom-left"
       dragRotate={false}
       touchPitch={false}
       interactiveLayerIds={pickingArr && !pickingMe ? ["arr-fill"] : []}
       cursor={pickingArr || pickingMe ? "crosshair" : undefined}
       onLoad={(e) => {
-        // Crédits repliés derrière le bouton (i)
-        e.target.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+        mapInstance.current = e.target;
+        e.target.setLanguage("fr");
+        applyTheme(e.target, theme);
         onReady?.();
       }}
       onZoom={(e) => setZoom(e.viewState.zoom)}
       onClick={onClick}
     >
-      {/* Stations de métro et RER : repères pour se situer */}
-      <Source id="stations" type="geojson" data="/stations.geojson">
-        <Layer
-          id="station-dot"
-          type="circle"
-          minzoom={13.2}
-          paint={{
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 13.2, 3, 15, 5],
-            "circle-color": K.station,
-            "circle-stroke-color": K.halo,
-            "circle-stroke-width": 1.5,
-          }}
-        />
-        <Layer
-          id="station-label"
-          type="symbol"
-          minzoom={13.8}
-          layout={{
-            "text-field": ["get", "name"],
-            "text-font": MAP_FONT,
-            "text-size": ["interpolate", ["linear"], ["zoom"], 13.6, 10.5, 16, 12.5],
-            "text-anchor": "top",
-            "text-offset": [0, 0.7],
-            "text-max-width": 8,
-            "text-optional": true,
-          }}
-          paint={{ "text-color": K.station, "text-halo-color": K.halo, "text-halo-width": 1.6 }}
-        />
-      </Source>
+      {/* Crédits Mapbox et OpenStreetMap : obligatoires, repliés derrière le bouton (i) */}
+      <AttributionControl compact position="bottom-right" />
 
       <Source id="arr" type="geojson" data="/arrondissements.geojson">
         {/* Voile sur les autres arrondissements quand on en met un en avant */}
         <Layer
           id="arr-dim"
           type="fill"
+          slot="middle"
           filter={["!=", ["get", "c_ar"], focus]}
           paint={{ "fill-color": K.veil, "fill-opacity": focusArr ? 0.6 : 0, "fill-opacity-transition": { duration: 400 } }}
         />
         <Layer
           id="arr-fill"
           type="fill"
+          slot="middle"
           paint={{
             "fill-color": K.blue,
             "fill-opacity": ["case", ["==", ["get", "c_ar"], focus], 0.12, pickingArr ? ["case", ["==", ["%", ["get", "c_ar"], 2], 0], 0.1, 0.04] : 0],
@@ -130,6 +134,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
         <Layer
           id="arr-line"
           type="line"
+          slot="top"
           layout={{ "line-join": "round" }}
           paint={{
             "line-color": K.blue,
@@ -144,6 +149,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
         <Layer
           id="arr-label"
           type="symbol"
+          slot="top"
           filter={["!=", ["get", "c_ar"], focus]}
           layout={{
             visibility: pickingArr ? "visible" : "none",

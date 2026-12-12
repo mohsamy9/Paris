@@ -1,4 +1,4 @@
-import { Marker } from "react-map-gl/maplibre";
+import { Marker } from "react-map-gl/mapbox";
 import { Check } from "lucide-react";
 import type { Place } from "../data/types";
 import { cat, isHalalCertified } from "../lib/categories";

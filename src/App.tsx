@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MapRef } from "react-map-gl/maplibre";
+import type { MapRef } from "react-map-gl/mapbox";
 import { Dices, Hand } from "lucide-react";
 import { places as allPlaces } from "./data/places";
 import type { Category, Cuisine, Place } from "./data/types";

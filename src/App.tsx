@@ -19,7 +19,7 @@ import { useTheme } from "./lib/theme";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
 import { CATEGORIES, CUISINES, isHalalCertified } from "./lib/categories";
 import { getPosition, type GeoError, type LatLng, type MyPosition } from "./lib/geo";
-import { PARIS, arrLabel, arrShort, distance, matchesQuery } from "./lib/utils";
+import { arrLabel, arrShort, distance, matchesQuery } from "./lib/utils";
 
 const DESKTOP_CARD_TOP = 126;
 
@@ -116,20 +116,39 @@ export default function App() {
     [padding],
   );
 
-  // Cadre Paris intra-muros (sans les bois, pour garder un zoom lisible sur mobile)
+  // Cadre une zone : centre et zoom calculés ici, puis flyTo avec une marge explicite.
+  // (fitBounds / cameraForBounds gardaient la marge d'un déplacement précédent et décentraient la carte.)
+  const flyToBox = useCallback(
+    ([[w, s], [e, n]]: BBox, pad: { top: number; bottom: number; left: number; right: number }) => {
+      const map = mapRef.current;
+      if (!map) return;
+      const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+      const spanX = ((e - w) / 360) * 512;
+      const spanY = ((mercY(n) - mercY(s)) / (2 * Math.PI)) * 512;
+      const availW = Math.max(window.innerWidth - pad.left - pad.right, 120);
+      const availH = Math.max(window.innerHeight - pad.top - pad.bottom, 120);
+      const zoom = Math.min(Math.log2(Math.min(availW / spanX, availH / spanY)), 16);
+      const cy = (mercY(n) + mercY(s)) / 2;
+      const lat = (2 * Math.atan(Math.exp(cy)) - Math.PI / 2) * (180 / Math.PI);
+      map.stop();
+      map.flyTo({ center: [(w + e) / 2, lat], zoom, padding: pad, duration: 900 });
+    },
+    [],
+  );
+
+  // Paris intra-muros (sans les bois, pour garder un zoom lisible sur mobile)
   const flyToParis = useCallback(
     (withCard = false) => {
-      const pad = padding(withCard);
-      mapRef.current?.stop();
-      mapRef.current?.fitBounds(
+      const base = padding(withCard);
+      flyToBox(
         [
           [2.262, 48.818],
           [2.414, 48.902],
         ],
-        { padding: wide ? pad : { ...pad, left: 4, right: 4 }, duration: 900 },
+        wide ? base : { ...base, left: 4, right: 4 },
       );
     },
-    [padding, wide],
+    [padding, wide, flyToBox],
   );
 
   // Centre sur une position à zoom fixe, dans la partie de carte visible au-dessus de la carte flottante.
@@ -179,12 +198,12 @@ export default function App() {
       setFocusArr(n);
       setSelectedId(null);
       if (n !== null && arrBounds[n]) {
-        mapRef.current?.fitBounds(arrBounds[n], { padding: padding(false), duration: 900 });
+        flyToBox(arrBounds[n], { ...padding(false), left: 16, right: 16 });
       } else if (n === null) {
         flyToParis();
       }
     },
-    [arrBounds, padding, flyToParis],
+    [arrBounds, padding, flyToParis, flyToBox],
   );
 
   const locate = useCallback(async () => {
@@ -263,14 +282,7 @@ export default function App() {
     setPickingMe(false);
     setCuisineOpen(false);
     setHome(true);
-    // Centre de Paris à zoom fixe, au milieu de la partie de carte visible
-    const pad = padding(true);
-    mapRef.current?.flyTo({
-      center: [PARIS.longitude, PARIS.latitude],
-      zoom: wide ? 12.2 : 11.4,
-      padding: wide ? pad : { top: 90, bottom: Math.round(window.innerHeight * 0.62), left: 0, right: 0 },
-      duration: 900,
-    });
+    // La carte ne bouge pas : l'accueil s'ouvre par-dessus la vue actuelle
   };
 
   /* ---------- Clavier ---------- */

@@ -781,7 +781,7 @@ const brands: Brand[] = [
     lng: 2.33107,
     price: 3,
     tags: ["barbecue", "bibimbap", "à partager"],
-    links: { website: "https://www.kbgrestaurant.fr/", instagram: "https://www.instagram.com/kbgrestaurant" },
+    links: { instagram: "https://www.instagram.com/kbgrestaurant" },
   },
   {
     id: "bontemps",

@@ -183,11 +183,11 @@ export function PlaceCard({ place, branches, me, onSelect, entry, likes, onEntry
 
       {credit && (
         <p className="text-[12px] leading-snug text-[var(--ink-2)]">
-          Photo d’illustration recadrée :{" "}
+          {credit.license ? "Photo d’illustration recadrée :" : "Photo :"}{" "}
           <a href={credit.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
             {credit.by}
           </a>
-          , {credit.license}
+          {credit.license && `, ${credit.license}`}
         </p>
       )}
 

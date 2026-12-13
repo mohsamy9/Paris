@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowUpRight, Copy, Globe, MapPin, Navigation, Share } from "lucide-react";
 import type { Place } from "../data/types";
 import type { Entry } from "../lib/account";
-import { HalalIcon, TASTES, cat, cuisineLabel, isHalalCertified, taste } from "../lib/categories";
+import { HalalIcon, TASTES, cat, cuisineLabel, isHalalCertified, isHalalDeclared, taste } from "../lib/categories";
 import { openIn, type LatLng } from "../lib/geo";
 import { distance, formatDistance, priceLabel } from "../lib/utils";
 import { BranchSwitcher } from "./BranchSwitcher";
@@ -107,6 +107,15 @@ export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Pro
               {place.halal.note ?? "Certification affichée par l’établissement."}
             </p>
           </div>
+        </section>
+      )}
+
+      {isHalalDeclared(place) && (
+        <section className="rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]" aria-label="Halal">
+          <p className="text-[15.5px] font-extrabold">
+            Halal déclaré{place.halal.status === "options" && ", une partie de la carte"}
+          </p>
+          {place.halal.note && <p className="mt-0.5 text-[13.5px] leading-snug text-[var(--ink-2)]">{place.halal.note}</p>}
         </section>
       )}
 

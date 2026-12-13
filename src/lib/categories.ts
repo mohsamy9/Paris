@@ -45,3 +45,6 @@ export const HalalIcon = BadgeCheck;
 
 export const cat = (p: Place) => CATEGORIES[p.category];
 export const isHalalCertified = (p: Place) => p.halal.status === "certifie";
+
+/** Annoncé halal, sans certification connue : mention dans la fiche, mais ni pastille ni filtre. */
+export const isHalalDeclared = (p: Place) => p.halal.status === "declare" || p.halal.status === "options";

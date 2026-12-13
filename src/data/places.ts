@@ -483,7 +483,7 @@ export const places: Place[] = [
     id: "la-kazdalerie",
     name: "La Kazdalerie",
     category: "street-food",
-    halal: { status: "inconnu" },
+    halal: { status: "certifie" },
     cuisine: "maghrebine",
     specialty: "Msemen et batbouts garnis",
     address: "15 Rue Pierre Lescot, 75001 Paris",

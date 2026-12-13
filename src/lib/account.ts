@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 export type Entry = { like?: boolean; state?: "teste" | "a-tester"; rating?: number; note?: string; t: number };
 export type Entries = Record<string, Entry>;
 
-/** code absent : compte encore uniquement sur cet appareil. */
-type Account = { name: string; code?: string; entries: Entries };
+/** code absent : compte encore uniquement sur cet appareil ; `wanted` est alors le code choisi, à enregistrer. */
+type Account = { name: string; code?: string; wanted?: string; entries: Entries };
 
-export type AccountError = "bad-name" | "taken" | "bad-code" | "too-many" | "unavailable";
+export type AccountError = "bad-name" | "taken" | "bad-code" | "weak-code" | "too-many" | "unavailable";
 export type SyncState = "ok" | "pending" | "local";
 
 const KEY = "samyinparis-compte";
@@ -59,6 +59,13 @@ export function useAccount() {
   const [sync, setSync] = useState<SyncState>(() => (read()?.code ? "pending" : "local"));
   /** Pseudo pris par quelqu'un d'autre avant que le compte local soit enregistré en ligne */
   const [conflict, setConflict] = useState(false);
+  /** Code refusé : changé depuis un autre appareil, ou compte supprimé */
+  const [expired, setExpired] = useState(false);
+  const refused = useRef(false);
+  const markExpired = useCallback((v: boolean) => {
+    refused.current = v;
+    setExpired(v);
+  }, []);
   const ref = useRef(account);
   const dirty = useRef(false);
 
@@ -98,27 +105,36 @@ export function useAccount() {
   }, []);
 
   /** Envoie nos changements et récupère ceux des autres appareils. */
-  const push = useCallback(async () => {
+  const send = useCallback(async () => {
     const a = ref.current;
-    if (!a) return loadLikes();
+    // Code refusé : inutile d'insister, chaque essai raté compte
+    if (!a || refused.current) return loadLikes();
     dirty.current = false;
     try {
       const r = a.code
         ? await call({ action: "sync", name: a.name, code: a.code, entries: a.entries })
-        : await call({ action: "create", name: a.name, entries: a.entries });
+        : await call({ action: "create", name: a.name, code: a.wanted, entries: a.entries });
       const now = ref.current;
       if (!now || now.name !== a.name) return;
-      store({ name: r.name, code: a.code ?? r.code, entries: merge(r.entries, now.entries) });
+      store({ name: r.name, code: now.code ?? r.code, entries: merge(r.entries, now.entries) });
       receive(r);
       setConflict(false);
       setSync(dirty.current ? "pending" : "ok");
     } catch (e) {
       dirty.current = true;
+      const now = ref.current;
+      if (!now || now.name !== a.name || now.code !== a.code) return;
+      if (e === "bad-code" && a.code) markExpired(true);
+      // Code choisi hors ligne mais refusé : le serveur en donnera un au prochain envoi
+      if (e === "weak-code") store({ ...now, wanted: undefined });
       setConflict(e === "taken" && !a.code);
       setSync(a.code ? "pending" : "local");
       await loadLikes();
     }
-  }, [store, receive, loadLikes]);
+  }, [store, receive, loadLikes, markExpired]);
+
+  const sending = useRef<Promise<void>>(Promise.resolve());
+  const push = useCallback(() => (sending.current = send()), [send]);
 
   // Au lancement et au retour sur l'appli
   useEffect(() => {
@@ -126,7 +142,7 @@ export function useAccount() {
     const onVisible = () => {
       const a = ref.current;
       if (document.visibilityState === "visible") push();
-      else if (a?.code && dirty.current) {
+      else if (a?.code && dirty.current && !refused.current) {
         // L'appli passe en arrière-plan : on envoie sans attendre
         call({ action: "sync", name: a.name, code: a.code, entries: a.entries }, JSON.stringify(a).length < 60_000).catch(() => {});
       }
@@ -156,16 +172,16 @@ export function useAccount() {
 
   /** Crée le compte ; si le service est injoignable, il vit sur l'appareil et s'enregistrera plus tard. */
   const create = useCallback(
-    async (name: string): Promise<AccountError | null> => {
+    async (name: string, code: string): Promise<AccountError | null> => {
       const entries = ref.current?.entries ?? {};
       try {
-        const r = await call({ action: "create", name, entries });
+        const r = await call({ action: "create", name, code, entries });
         store({ name: r.name, code: r.code, entries });
         receive(r);
         setSync("ok");
       } catch (e) {
         if (e !== "unavailable") return e as AccountError;
-        store({ name, entries });
+        store({ name, wanted: code, entries });
         setSync("local");
       }
       setConflict(false);
@@ -177,16 +193,39 @@ export function useAccount() {
   const login = useCallback(
     async (name: string, code: string): Promise<AccountError | null> => {
       try {
-        const r = await call({ action: "sync", name, code });
-        store({ name: r.name, code: code.toUpperCase().replace(/[^A-Z0-9]/g, ""), entries: r.entries });
+        // Même compte, code changé ailleurs : les notes de cet appareil sont envoyées avec
+        const mine = refused.current && ref.current?.name === name ? ref.current.entries : undefined;
+        const r = await call({ action: "sync", name, code, entries: mine });
+        store({ name: r.name, code: code.trim(), entries: r.entries });
         receive(r);
+        markExpired(false);
         setSync("ok");
         return null;
       } catch (e) {
         return e as AccountError;
       }
     },
-    [store, receive],
+    [store, receive, markExpired],
+  );
+
+  const changeCode = useCallback(
+    async (next: string): Promise<AccountError | null> => {
+      // Un envoi en cours remettrait l'ancien code
+      window.clearTimeout(timer.current);
+      await sending.current;
+      const a = ref.current;
+      if (!a?.code) return "unavailable";
+      try {
+        const r = await call({ action: "code", name: a.name, code: a.code, next });
+        store({ ...(ref.current ?? a), code: r.code });
+        if (dirty.current) push();
+        return null;
+      } catch (e) {
+        if (e === "bad-code") markExpired(true);
+        return e as AccountError;
+      }
+    },
+    [store, push, markExpired],
   );
 
   const logout = useCallback(() => {
@@ -196,7 +235,8 @@ export function useAccount() {
     store(null);
     setSync("local");
     setConflict(false);
-  }, [store]);
+    markExpired(false);
+  }, [store, markExpired]);
 
   const remove = useCallback(async (): Promise<AccountError | null> => {
     const a = ref.current;
@@ -215,7 +255,7 @@ export function useAccount() {
     }
   }, [logout]);
 
-  return { account, likes, sync, conflict, update, create, login, logout, remove };
+  return { account, likes, sync, conflict, expired, update, create, login, changeCode, logout, remove };
 }
 
 export type AccountApi = ReturnType<typeof useAccount>;

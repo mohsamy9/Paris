@@ -10,7 +10,7 @@ Les adresses de Samy à Paris, toutes testées par lui, sur une carte.
 
 ## Comptes
 
-Un utilisateur choisit un pseudo unique ; le serveur lui donne un code pour se reconnecter ailleurs.
+Un utilisateur choisit un pseudo unique et le code qui lui servira à se reconnecter ailleurs (modifiable dans son profil).
 `api/account.ts` garde favoris, testées, à tester et notes dans une base Redis (Upstash).
 
 Pour l'activer : Vercel, projet, onglet Storage, créer une base **Upstash for Redis** et la relier au projet

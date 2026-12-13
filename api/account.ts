@@ -1,8 +1,8 @@
 /// <reference types="node" />
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 
 /**
- * Comptes : un pseudo unique, et un code secret créé par le serveur pour se reconnecter.
+ * Comptes : un pseudo unique, et un code choisi par la personne pour se reconnecter.
  * Stockage Redis (Upstash) : seules l'empreinte du code et les préférences sont gardées.
  */
 type Entry = { like?: boolean; state?: "teste" | "a-tester"; rating?: number; note?: string; t: number };
@@ -77,7 +77,29 @@ const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
 // Sans 0/O ni 1/I/L : facile à recopier
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const newCode = () => Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
-const cleanCode = (c: unknown) => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+/** Majuscules, accents, espaces et tirets ne comptent pas. */
+const cleanCode = (c: unknown) => String(c ?? "").slice(0, 100).normalize("NFD").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+const COMMON = /^(0?1234567?8?9?0?|987654321?0?|ABC123|123ABC|ABCDEFG?H?|AZERTY(UIOP)?|QWERTY(UIOP)?|PASSWORD|MOTDEPASSE|SAMYINPARIS|DOUDOU|LOULOU|SOLEIL|BONJOUR|JETAIME|CHOCOLAT)\d{0,4}$/;
+/** Trop court, trop courant, répétitif ou tiré du pseudo. */
+function isWeak(code: string, name: string) {
+  const c = cleanCode(code);
+  const n = cleanCode(name);
+  return c.length < 6 || c.length > 40 || new Set(c).size < 3 || COMMON.test(c) || (n.length >= 3 && c.replace(n, "").length < 4);
+}
+
+// Un code choisi est plus devinable qu'un code tiré au sort : empreinte lente et salée
+const slow = (code: string, salt: string) => scryptSync(cleanCode(code), salt, 32).toString("hex");
+function hashCode(code: string) {
+  const salt = randomBytes(16).toString("hex");
+  return `scrypt:${salt}:${slow(code, salt)}`;
+}
+function matches(code: unknown, stored: string) {
+  const [kind, salt, hash] = stored.split(":");
+  // Les premiers comptes ont un code tiré au sort, gardé en SHA-256
+  const [given, wanted] = kind === "scrypt" ? [slow(String(code ?? ""), salt), hash] : [sha(cleanCode(code)), stored];
+  return timingSafeEqual(Buffer.from(given), Buffer.from(wanted));
+}
 
 /** Ne garde que ce qu'on connaît, aux bonnes tailles. */
 function sanitize(raw: unknown): Entries {
@@ -103,9 +125,10 @@ function merge(a: Entries, b: Entries): Entries {
   return out;
 }
 
-async function tooMany(req: Request, what: string, max: number) {
-  const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "?";
-  const k = `rate:${what}:${sha(ip).slice(0, 16)}`;
+const ipOf = (req: Request) => req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "?";
+
+async function tooMany(who: string, what: string, max: number) {
+  const k = `rate:${what}:${sha(who).slice(0, 16)}`;
   const n = await redis<number>("INCR", k);
   if (n === 1) await redis("EXPIRE", k, 3600);
   return n > max;
@@ -127,7 +150,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const text = await req.text();
     if (text.length > 800_000) return reply(413, { error: "too-big" });
-    let body: { action?: string; name?: unknown; code?: unknown; entries?: unknown };
+    let body: { action?: string; name?: unknown; code?: unknown; next?: unknown; entries?: unknown };
     try {
       body = JSON.parse(text) ?? {};
     } catch {
@@ -138,9 +161,11 @@ export async function POST(req: Request): Promise<Response> {
     const key = userKey(name);
 
     if (body.action === "create") {
-      if (await tooMany(req, "create", 15)) return reply(429, { error: "too-many" });
-      const code = newCode();
-      const user: User = { name, hash: sha(code), entries: sanitize(body.entries) };
+      if (await tooMany(ipOf(req), "create", 15)) return reply(429, { error: "too-many" });
+      // Sans code : ancienne version de l'appli encore ouverte, on en tire un au sort
+      const code = body.code === undefined ? newCode() : String(body.code).trim();
+      if (isWeak(code, name)) return reply(400, { error: "weak-code" });
+      const user: User = { name, hash: hashCode(code), entries: sanitize(body.entries) };
       const ok = await redis<string | null>("SET", key, JSON.stringify(user), "NX");
       if (!ok) return reply(409, { error: "taken" });
       // Le compte existe déjà : un raté ici sera rattrapé à la prochaine synchro, `liked` n'étant pas encore noté
@@ -148,13 +173,16 @@ export async function POST(req: Request): Promise<Response> {
       return reply(201, { name, code, entries: user.entries, likes });
     }
 
+    // L'essai est compté avant la vérification : au-delà de la limite, même le bon code est refusé
+    const ip = ipOf(req);
+    const blocked = await Promise.all([tooMany(ip, "login", 30), tooMany(key, "login-name", 100)]);
+    if (blocked.includes(true)) return reply(429, { error: "too-many" });
+
     const raw = await redis<string | null>("GET", key);
     const user = raw ? (JSON.parse(raw) as User) : null;
-    const given = Buffer.from(sha(cleanCode(body.code)));
-    if (!user || !timingSafeEqual(given, Buffer.from(user.hash))) {
-      if (await tooMany(req, "login", 60)) return reply(429, { error: "too-many" });
-      return reply(401, { error: "bad-code" });
-    }
+    if (!user || !matches(body.code, user.hash)) return reply(401, { error: "bad-code" });
+    // Bon code : l'essai ne compte pas
+    await pipeline([["login", ip], ["login-name", key]].map(([what, who]) => ["DECR", `rate:${what}:${sha(who).slice(0, 16)}`]));
 
     if (body.action === "sync") {
       const entries = merge(user.entries, sanitize(body.entries));
@@ -165,6 +193,12 @@ export async function POST(req: Request): Promise<Response> {
         await redis("SET", key, JSON.stringify({ ...user, entries, liked }), "XX");
       }
       return reply(200, { name: user.name, entries, likes: await readLikes() });
+    }
+    if (body.action === "code") {
+      const next = String(body.next ?? "").trim();
+      if (isWeak(next, name)) return reply(400, { error: "weak-code" });
+      await redis("SET", key, JSON.stringify({ ...user, hash: hashCode(next) }), "XX");
+      return reply(200, { name: user.name, code: next, entries: user.entries });
     }
     if (body.action === "delete") {
       await countLikes(key, user, []);

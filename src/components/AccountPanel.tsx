@@ -7,11 +7,13 @@ const ERRORS: Record<AccountError, string> = {
   "bad-name": "3 à 20 caractères : lettres, chiffres, point, tiret ou tiret bas, sans espace.",
   taken: "Ce pseudo est déjà pris. Essaie une variante.",
   "bad-code": "Pseudo ou code incorrect.",
+  "weak-code": "Code trop simple : au moins 6 lettres ou chiffres, sans ton pseudo ni une suite comme 123456.",
   "too-many": "Trop d’essais. Réessaie dans une heure.",
   unavailable: "Service injoignable pour l’instant. Réessaie plus tard.",
 };
 
 const primary = "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--azzurro)] text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-50";
+const codeInput = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false, maxLength: 40, "aria-label": "Code de connexion" } as const;
 const field = "h-12 w-full rounded-xl bg-[var(--fill)] px-3.5 text-[16px] font-semibold text-[var(--ink)] placeholder:font-normal placeholder:text-[var(--ink-2)]";
 
 type Props = { api: AccountApi; onReady: () => void; onStatus: (s: StatusFilter) => void };
@@ -23,7 +25,7 @@ export function AccountPanel({ api, onReady, onStatus }: Props) {
 function SignIn({ api, onReady }: Pick<Props, "api" | "onReady">) {
   const [mode, setMode] = useState<"create" | "login">("create");
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(api.account?.wanted ?? "");
   const [error, setError] = useState<AccountError | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,7 +34,7 @@ function SignIn({ api, onReady }: Pick<Props, "api" | "onReady">) {
     const n = name.trim();
     if (!NAME_RULE.test(n)) return setError("bad-name");
     setBusy(true);
-    const err = mode === "create" ? await api.create(n) : await api.login(n, code);
+    const err = mode === "create" ? await api.create(n, code) : await api.login(n, code);
     setBusy(false);
     setError(err);
     if (!err) onReady();
@@ -44,8 +46,8 @@ function SignIn({ api, onReady }: Pick<Props, "api" | "onReady">) {
         {api.conflict
           ? `Le pseudo « ${api.account?.name} » a été pris entre-temps. Choisis-en un autre : tes notes sont conservées.`
           : mode === "create"
-            ? "Choisis un pseudo, c’est tout. Il garde tes favoris, tes adresses testées ou à tester, et tes notes."
-            : "Le code se trouve dans ton profil, sur l’appareil où tu as créé ton compte."}
+            ? "Choisis un pseudo et un code. Ton compte garde tes favoris, tes adresses testées ou à tester, et tes notes."
+            : "Code oublié ? Il est affiché dans ton profil, sur un appareil où tu es encore connecté."}
       </p>
       <input
         value={name}
@@ -60,25 +62,22 @@ function SignIn({ api, onReady }: Pick<Props, "api" | "onReady">) {
         maxLength={20}
         className={field}
       />
-      {mode === "login" && (
-        <input
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder="Ton code (XXXX-XXXX-XXXX)"
-          aria-label="Code de connexion"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={20}
-          className={field}
-        />
-      )}
+      <input
+        {...codeInput}
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder={mode === "create" ? "Choisis ton code" : "Ton code"}
+        aria-invalid={error === "weak-code" || error === "bad-code"}
+        autoComplete={mode === "create" ? "new-password" : "current-password"}
+        className={field}
+      />
+      {mode === "create" && <CodeHint />}
       {error && (
         <p role="alert" className="rounded-xl bg-[var(--gold-soft)] px-3 py-2 text-[13.5px] font-semibold text-[var(--gold-text)]">
           {ERRORS[error]}
         </p>
       )}
-      <button type="submit" disabled={busy || !name.trim() || (mode === "login" && !code.trim())} className={primary}>
+      <button type="submit" disabled={busy || !name.trim() || !code.trim()} className={primary}>
         {busy && <Loader2 size={17} className="animate-spin" aria-hidden />}
         {mode === "create" ? "Créer mon compte" : "Me connecter"}
       </button>
@@ -98,26 +97,80 @@ function SignIn({ api, onReady }: Pick<Props, "api" | "onReady">) {
   );
 }
 
+function CodeHint() {
+  return (
+    <p className="text-[13px] leading-snug text-[var(--ink-2)]">
+      Au moins 6 lettres ou chiffres. Note-le bien : sans lui, le compte est perdu. N’utilise pas le mot de passe d’un autre site.
+    </p>
+  );
+}
+
+/** Nouveau code, ou code à retaper quand il a été changé sur un autre appareil. */
+function CodeForm({ label, isNew, onSubmit, onCancel }: { label: string; isNew?: boolean; onSubmit: (code: string) => Promise<AccountError | null>; onCancel?: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<AccountError | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="mt-2.5 space-y-2.5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        const err = await onSubmit(code);
+        setBusy(false);
+        setError(err);
+      }}
+    >
+      <input
+        {...codeInput}
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder={isNew ? "Ton nouveau code" : "Ton code"}
+        aria-invalid={!!error}
+        autoComplete={isNew ? "new-password" : "current-password"}
+        className={field}
+      />
+      {isNew && <CodeHint />}
+      {error && <p role="alert" className="text-[13.5px] font-semibold text-[var(--gold-text)]">{ERRORS[error]}</p>}
+      <button type="submit" disabled={busy || !code.trim()} className={primary}>
+        {busy && <Loader2 size={17} className="animate-spin" aria-hidden />}
+        {label}
+      </button>
+      {onCancel && <button type="button" onClick={onCancel} className="h-10 w-full text-[14px] font-bold text-[var(--ink-2)]">Annuler</button>}
+    </form>
+  );
+}
+
 function Profile({ api, onStatus }: Pick<Props, "api" | "onStatus">) {
   const { account, sync } = api;
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [ask, setAsk] = useState<"logout" | "delete" | null>(null);
   const [error, setError] = useState<AccountError | null>(null);
   if (!account) return null;
-  const code = account.code?.replace(/(.{4})(?=.)/g, "$1-");
+  // Les premiers codes, tirés au sort, se lisent mieux par groupes de quatre
+  const code = account.code && /^[A-Z2-9]{12}$/.test(account.code) ? account.code.replace(/(.{4})(?=.)/g, "$1-") : account.code;
 
   return (
     <div className="space-y-3 px-4 pb-5">
       <MyTiles entries={account.entries} onStatus={onStatus} />
 
-      {code ? (
+      {api.expired ? (
+        <section className="rounded-2xl bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]">
+          <h3 className="text-[14.5px] font-bold">Retape ton code</h3>
+          <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink-2)]">
+            Il n’est plus reconnu, sans doute changé sur un autre appareil. Tes notes d’ici sont conservées.
+          </p>
+          <CodeForm label="Me reconnecter" onSubmit={(c) => api.login(account.name, c)} />
+        </section>
+      ) : code ? (
         <section className="rounded-2xl bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]">
           <h3 className="text-[14.5px] font-bold">Ton code de connexion</h3>
           <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink-2)]">
             Garde-le : avec ton pseudo, il te reconnecte sur un autre appareil. Sans lui, le compte est perdu.
           </p>
           <div className="mt-2.5 flex items-center gap-2">
-            <code className="min-w-0 flex-1 rounded-xl bg-[var(--fill)] px-3 py-2.5 text-center text-[16px] font-bold tracking-wide select-all">{code}</code>
+            <code className="min-w-0 flex-1 break-all rounded-xl bg-[var(--fill)] px-3 py-2.5 text-center text-[16px] font-bold tracking-wide select-all">{code}</code>
             <button
               type="button"
               onClick={async () => {
@@ -131,6 +184,22 @@ function Profile({ api, onStatus }: Pick<Props, "api" | "onStatus">) {
               {copied ? "Copié" : "Copier"}
             </button>
           </div>
+          {editing ? (
+            <CodeForm
+              label="Enregistrer ce code"
+              isNew
+              onCancel={() => setEditing(false)}
+              onSubmit={async (c) => {
+                const err = await api.changeCode(c);
+                if (!err) setEditing(false);
+                return err;
+              }}
+            />
+          ) : (
+            <button type="button" onClick={() => setEditing(true)} className="mt-1.5 h-10 text-[14px] font-bold text-[var(--azzurro-text)]">
+              Choisir un autre code
+            </button>
+          )}
         </section>
       ) : null}
 

@@ -672,6 +672,7 @@ const brands: Brand[] = [
     lng: 2.37053,
     price: 1,
     tags: ["kebab", "grillades"],
+    links: { website: "https://chezibo.fr/" },
   },
   {
     id: "il-etait-un-burger",
@@ -859,6 +860,7 @@ const brands: Brand[] = [
     lng: 2.36557,
     price: 2,
     tags: ["pancakes", "sans gluten", "bubble tea"],
+    links: { website: "https://o-sha-paris.fr/" },
   },
   {
     id: "creme",

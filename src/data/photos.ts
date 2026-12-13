@@ -46,7 +46,7 @@ export const PHOTOS: Record<string, PhotoCredit> = {
   "the-smoked-meat": { by: "The Smoked Meat", url: "https://www.thesmokedmeat.fr/" },
   "momo-house": { by: "Momo House", url: "https://momo-house.fr/" },
   "ozlem": { by: "Özlem", url: "https://ozlemdoner-paris.com/" },
-  "chez-ibo": { by: "E4024", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Adana_kebab_in_Ankara.jpg" },
+  "chez-ibo": { by: "Chez Ibo", url: "https://chezibo.fr/" },
   "il-etait-un-burger": { by: "Acabashi", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Cheeseburger_with_onions_at_Hatfield_Heath_Festival_2017.jpg" },
   "bo-et-mie": { by: "BO&MIE", url: "https://www.boetmie.com/" },
   "numidia": { by: "Numidia", url: "https://restaurantnumidia.fr/" },
@@ -57,7 +57,7 @@ export const PHOTOS: Record<string, PhotoCredit> = {
   "new-aqib": { by: "New Aqib", url: "https://www.newaqib.fr/" },
   "maza": { by: "Maza", url: "https://mazaparis.fr/" },
   "santa-lyna": { by: "Santa Lyna", url: "https://thehungryfamily.com/" },
-  "o-sha": { by: "Rhododendrites", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Souffe_pancakes_(76653).jpg" },
+  "o-sha": { by: "O Sha Fluffy Pancake", url: "https://o-sha-paris.fr/" },
   "creme": { by: "Crème", url: "https://fr.cremelondon.com/" },
   "le-cedre": { by: "Le Cèdre", url: "https://www.lecedreparis.fr/" },
 };

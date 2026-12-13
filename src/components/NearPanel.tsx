@@ -1,7 +1,7 @@
 import { Hand, Loader2, LocateFixed, MapPin } from "lucide-react";
 import type { Place } from "../data/types";
 import { inAppBrowser, platform, type GeoError, type MyPosition } from "../lib/geo";
-import { distance } from "../lib/utils";
+import { distance, onePerBrand } from "../lib/utils";
 import { Row } from "./AddressesPanel";
 
 export type LocState = "idle" | "locating" | "ok" | "error" | "choosing";
@@ -28,7 +28,7 @@ export function NearPanel({ state, error, me, places, onRetry, onPickOnMap, onCh
   }
 
   if (state === "ok" && me) {
-    const near = [...places].sort((a, b) => distance(me, a) - distance(me, b)).slice(0, 12);
+    const near = onePerBrand([...places].sort((a, b) => distance(me, a) - distance(me, b))).slice(0, 12);
     return (
       <div className="pb-4">
         <div className="mx-4 mb-3 flex items-center gap-2 rounded-xl bg-[var(--azzurro-soft)] px-3 py-2.5 text-[13.5px]">

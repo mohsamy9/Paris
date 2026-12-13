@@ -44,3 +44,14 @@ export function formatDistance(m: number) {
   if (m < 1000) return `${Math.round(m / 10) * 10} m`;
   return `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",")} km`;
 }
+
+/** Une seule adresse par enseigne : la première rencontrée (trier avant, par distance par exemple). */
+export function onePerBrand(list: Place[]) {
+  const seen = new Set<string>();
+  return list.filter((p) => !seen.has(p.brand) && seen.add(p.brand));
+}
+
+/** « 33 Rue Mazarine » : l'adresse sans code postal ni ville. */
+export function street(p: Place) {
+  return p.address.replace(/, 75\d{3} Paris$/, "");
+}

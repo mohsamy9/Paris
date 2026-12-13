@@ -5,12 +5,19 @@ import type { Place } from "../data/types";
 import { HalalIcon, cat, cuisineLabel, halalSummary } from "../lib/categories";
 import { openIn, type LatLng } from "../lib/geo";
 import { distance, formatDistance, priceLabel } from "../lib/utils";
+import { BranchSwitcher } from "./BranchSwitcher";
 
-type Props = { place: Place; me: LatLng | null };
+type Props = {
+  place: Place;
+  /** Toutes les boutiques de l'enseigne, celle-ci comprise */
+  branches: Place[];
+  me: LatLng | null;
+  onSelect: (id: string) => void;
+};
 
 const card = "rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]";
 
-export function PlaceCard({ place, me }: Props) {
+export function PlaceCard({ place, branches, me, onSelect }: Props) {
   const c = cat(place);
   const halal = halalSummary(place);
   const [toast, setToast] = useState<string | null>(null);
@@ -45,6 +52,8 @@ export function PlaceCard({ place, me }: Props) {
 
   return (
     <div className="space-y-3 px-4 pb-5">
+      {branches.length > 1 && <BranchSwitcher place={place} branches={branches} onSelect={onSelect} />}
+
       {/* Halal */}
       <section className="flex gap-3 rounded-[18px] p-3.5" style={{ background: toneBg }} aria-label="Halal">
         <span

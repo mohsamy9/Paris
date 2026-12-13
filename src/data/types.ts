@@ -15,6 +15,8 @@ export type HalalStatus = "certifie" | "declare" | "options" | "non" | "inconnu"
 
 export type Place = {
   id: string;
+  /** Identifiant commun à toutes les boutiques d'une même enseigne */
+  brand: string;
   name: string;
   category: Category;
   halal: { status: HalalStatus; certifier?: string; note?: string };
@@ -37,3 +39,9 @@ export type Place = {
   /** Photo dans public/photos/, ex. "/photos/yoru.jpg" */
   photo?: string;
 };
+
+/** Autre boutique d'une enseigne : seul le lieu change. */
+export type Branch = Pick<Place, "id" | "address" | "arrondissement" | "lat" | "lng">;
+
+/** Ce qu'on écrit dans places.ts : une enseigne, son adresse principale et ses autres boutiques. */
+export type Brand = Omit<Place, "brand"> & { branches?: Branch[] };

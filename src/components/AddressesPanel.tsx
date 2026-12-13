@@ -3,7 +3,7 @@ import { Bookmark, Star } from "lucide-react";
 import type { Place } from "../data/types";
 import { cuisineLabel } from "../lib/categories";
 import type { LatLng } from "../lib/geo";
-import { arrLabel, distance, formatDistance, priceLabel } from "../lib/utils";
+import { arrLabel, distance, formatDistance, onePerBrand, priceLabel } from "../lib/utils";
 import { PlaceCover } from "./PlaceCover";
 import { toggle, type Filters, type StatusFilter } from "./TopBar";
 
@@ -11,6 +11,8 @@ type Sort = "pourtoi" | "proches" | "prix";
 
 type Props = {
   places: Place[];
+  /** Une seule ligne par enseigne, avec son nombre d'adresses */
+  grouped: boolean;
   /** Résultats sans le filtre testé / à tester, pour les compteurs */
   allForCounts: Place[];
   filters: Filters;
@@ -24,18 +26,21 @@ type Props = {
 
 const score = (p: Place) => (p.rating ?? 0) * 10 + (p.status === "teste" ? 1 : 0);
 
-export function AddressesPanel({ places, allForCounts, filters, setFilters, me, onSelect, onAskLocation, showShelf, empty }: Props) {
+export function AddressesPanel({ places, grouped, allForCounts, filters, setFilters, me, onSelect, onAskLocation, showShelf, empty }: Props) {
   const [sort, setSort] = useState<Sort>("pourtoi");
 
   const sorted = useMemo(() => {
-    const list = [...places];
+    // Regroupée, une enseigne est représentée par sa boutique la plus proche si on connaît la position
+    const byDistance = me ? [...places].sort((a, b) => distance(me, a) - distance(me, b)) : places;
+    const list = grouped ? onePerBrand(byDistance) : [...places];
     if (sort === "proches" && me) list.sort((a, b) => distance(me, a) - distance(me, b));
     else if (sort === "prix") list.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name, "fr"));
     else list.sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, "fr"));
     return list;
-  }, [places, sort, me]);
+  }, [places, grouped, sort, me]);
 
-  const favorites = places.filter((p) => (p.rating ?? 0) >= 4);
+  const nBranches = (p: Place) => (grouped ? places.filter((x) => x.brand === p.brand).length : 1);
+  const favorites = onePerBrand(places).filter((p) => (p.rating ?? 0) >= 4);
   const nTested = allForCounts.filter((p) => p.status === "teste").length;
   const nToTry = allForCounts.length - nTested;
 
@@ -137,7 +142,7 @@ export function AddressesPanel({ places, allForCounts, filters, setFilters, me, 
           <ul className="space-y-2 px-3" aria-label="Adresses">
             {sorted.map((p) => (
               <li key={p.id}>
-                <Row place={p} me={me} onSelect={onSelect} />
+                <Row place={p} branchCount={nBranches(p)} me={me} onSelect={onSelect} />
               </li>
             ))}
           </ul>
@@ -147,7 +152,9 @@ export function AddressesPanel({ places, allForCounts, filters, setFilters, me, 
   );
 }
 
-export function Row({ place: p, me, onSelect }: { place: Place; me: LatLng | null; onSelect: (id: string) => void }) {
+type RowProps = { place: Place; branchCount?: number; me: LatLng | null; onSelect: (id: string) => void };
+
+export function Row({ place: p, branchCount = 1, me, onSelect }: RowProps) {
   const m = me ? distance(me, p) : null;
   return (
     <button
@@ -161,7 +168,7 @@ export function Row({ place: p, me, onSelect }: { place: Place; me: LatLng | nul
         <span className="mt-0.5 block truncate text-[13px] text-[var(--ink-2)]">{p.specialty}</span>
         <span className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-2)]">
           <span className="truncate">
-            {cuisineLabel(p)}, {arrLabel(p.arrondissement)}
+            {cuisineLabel(p)}, {branchCount > 1 ? `${branchCount} adresses` : arrLabel(p.arrondissement)}
           </span>
         </span>
       </span>

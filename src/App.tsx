@@ -19,7 +19,7 @@ import { useTheme } from "./lib/theme";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
 import { CATEGORIES, CUISINES, isHalalCertified } from "./lib/categories";
 import { getPosition, type GeoError, type LatLng, type MyPosition } from "./lib/geo";
-import { arrLabel, arrShort, distance, matchesQuery } from "./lib/utils";
+import { arrLabel, arrShort, distance, matchesQuery, onePerBrand } from "./lib/utils";
 
 const DESKTOP_CARD_TOP = 126;
 
@@ -49,6 +49,11 @@ export default function App() {
   const [cuisineOpen, setCuisineOpen] = useState(false);
 
   const selected = allPlaces.find((p) => p.id === selectedId) ?? null;
+  // Boutiques de la même enseigne, par arrondissement
+  const branches = useMemo(
+    () => allPlaces.filter((p) => p.brand === selected?.brand).sort((a, b) => a.arrondissement - b.arrondissement),
+    [selected?.brand],
+  );
   const cardOpen = !pickingMe && (cuisineOpen || selected !== null || home || tab === "list" || tab === "near");
 
   useEffect(() => {
@@ -79,11 +84,14 @@ export default function App() {
   const inArr = useCallback((list: Place[]) => (focusArr === null ? list : list.filter((p) => p.arrondissement === focusArr)), [focusArr]);
   const results = useMemo(() => inArr(filtered), [inArr, filtered]);
 
+  // La liste montre une ligne par enseigne, sauf dans un arrondissement où chaque boutique compte
+  const listCount = focusArr === null ? onePerBrand(results).length : results.length;
+
   const counts = useMemo(() => {
     const cats = Object.fromEntries(Object.keys(CATEGORIES).map((k) => [k, 0])) as Record<Category, number>;
     const cuisines = Object.fromEntries(Object.keys(CUISINES).map((k) => [k, 0])) as Record<Cuisine, number>;
     let halal = 0;
-    for (const p of allPlaces) {
+    for (const p of onePerBrand(allPlaces)) {
       cats[p.category]++;
       cuisines[p.cuisine]++;
       if (isHalalCertified(p)) halal++;
@@ -186,6 +194,13 @@ export default function App() {
     [flyToPlace],
   );
 
+  // Autre boutique de l'enseigne : si un arrondissement est mis en avant, il suit l'adresse
+  const selectBranch = (id: string) => {
+    const p = allPlaces.find((x) => x.id === id);
+    if (p && focusArr !== null) setFocusArr(p.arrondissement);
+    select(id);
+  };
+
   const closeCard = useCallback(() => {
     if (cuisineOpen) setCuisineOpen(false);
     else if (selectedId) setSelectedId(null);
@@ -261,7 +276,10 @@ export default function App() {
   const surprise = () => {
     const pool = (results.length ? results : allPlaces).filter((p) => p.id !== selectedId);
     if (pool.length === 0) return;
-    const p = pool[Math.floor(Math.random() * pool.length)];
+    // On tire d'abord l'enseigne, puis la boutique : une chaîne n'a pas plus de chances qu'un resto unique
+    const draw = (list: Place[]) => list[Math.floor(Math.random() * list.length)];
+    const { brand } = draw(onePerBrand(pool));
+    const p = draw(pool.filter((x) => x.brand === brand));
     setSelectedId(p.id);
     setSurprised(true);
     setHome(false);
@@ -362,7 +380,7 @@ export default function App() {
         filters={filters}
         setFilters={setFilters}
         counts={counts.cuisines}
-        resultCount={results.length}
+        resultCount={listCount}
         onDone={() => {
           setCuisineOpen(false);
           setTab("list");
@@ -370,7 +388,7 @@ export default function App() {
       />
     );
   } else if (selected) {
-    viewKey = `place-${selected.id}`;
+    viewKey = `place-${selected.brand}`; // même carte quand on passe d'une boutique à l'autre
     cover = <PlaceCover place={selected} size={wide ? "lg" : "md"} className={`${wide ? "h-[120px]" : "h-[84px]"} shrink-0`} />;
     title = selected.name;
     subtitle = (
@@ -384,15 +402,15 @@ export default function App() {
         {CUISINES[selected.cuisine].label}, {arrLabel(selected.arrondissement)}
       </span>
     );
-    body = <PlaceCard place={selected} me={me} />;
+    body = <PlaceCard place={selected} branches={branches} me={me} onSelect={selectBranch} />;
   } else if (home) {
     viewKey = "home";
     cover = <HomeCover />;
     tall = true;
     body = (
       <HomeCard
-        tested={allPlaces.filter((p) => p.status === "teste").length}
-        toTry={allPlaces.filter((p) => p.status === "a-tester").length}
+        tested={onePerBrand(allPlaces).filter((p) => p.status === "teste").length}
+        toTry={onePerBrand(allPlaces).filter((p) => p.status === "a-tester").length}
         highlight={highlight}
         onStatus={(st) => {
           setFilters({ ...emptyFilters(), status: st });
@@ -412,12 +430,13 @@ export default function App() {
     tall = true;
     title = focusArr ? `${arrShort(focusArr)}, ${ARR_NAMES[focusArr]}` : "Nos adresses";
     subtitle = hasActiveFilters({ ...filters, status: "all" }) || focusArr !== null
-      ? `${results.length} adresse${results.length > 1 ? "s" : ""} avec ces filtres`
+      ? `${listCount} adresse${listCount > 1 ? "s" : ""} avec ces filtres`
       : null;
     body = (
       <AddressesPanel
         places={results}
-        allForCounts={inArr(base)}
+        grouped={focusArr === null}
+        allForCounts={focusArr === null ? onePerBrand(base) : inArr(base)}
         filters={filters}
         setFilters={setFilters}
         me={me}

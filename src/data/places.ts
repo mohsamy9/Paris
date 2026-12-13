@@ -1,10 +1,10 @@
-import type { Place } from "./types";
+import type { Brand, Place } from "./types";
 
 /**
  * Adresses reprises de l'ancienne version (restaurants et glacier).
  * Le statut halal n'était pas renseigné : "inconnu" jusqu'à vérification.
  */
-export const places: Place[] = [
+const brands: Brand[] = [
   {
     id: "crispy-soul-paris-11",
     name: "Crispy Soul",
@@ -14,14 +14,19 @@ export const places: Place[] = [
     specialty: "Waffle burgers et poulet frit",
     address: "75 Rue Léon Frot, 75011 Paris",
     arrondissement: 11,
-    lat: 48.8574,
-    lng: 2.3839,
+    lat: 48.85727,
+    lng: 2.38483,
     price: 1,
     priceNote: "Environ 13 € par personne",
     status: "teste",
     review: "Waffle burgers (le burger est servi dans une gaufre) et poulet frit.",
     tags: ["street food", "décontracté"],
     links: { website: "https://restaurants.crispysoul.fr/paris-11/" },
+    branches: [
+      { id: "crispy-soul-paris-11-289-rue-saint-denis", address: "289 Rue Saint-Denis, 75002 Paris", arrondissement: 2, lat: 48.86943, lng: 2.35232 },
+      { id: "crispy-soul-paris-11-43-rue-pierre-fontaine", address: "43 Rue Pierre Fontaine, 75009 Paris", arrondissement: 9, lat: 48.8832, lng: 2.33278 },
+      { id: "crispy-soul-paris-11-101-rue-brancion", address: "101 Rue Brancion, 75015 Paris", arrondissement: 15, lat: 48.83053, lng: 2.30212 },
+    ],
   },
   {
     id: "reys-glaces-marais",
@@ -32,8 +37,8 @@ export const places: Place[] = [
     specialty: "Glaces aux parfums originaux",
     address: "4 Rue du Bourg Tibourg, 75004 Paris",
     arrondissement: 4,
-    lat: 48.8573,
-    lng: 2.3569,
+    lat: 48.85677,
+    lng: 2.35582,
     price: 1,
     priceNote: "Environ 7 €",
     status: "teste",
@@ -50,8 +55,8 @@ export const places: Place[] = [
     specialty: "Udon",
     address: "9 Rue d’Argenteuil, 75001 Paris",
     arrondissement: 1,
-    lat: 48.8646,
-    lng: 2.3323,
+    lat: 48.86469,
+    lng: 2.33382,
     price: 2,
     priceNote: "15 à 20 € par personne",
     status: "teste",
@@ -67,13 +72,16 @@ export const places: Place[] = [
     specialty: "Japonais moderne",
     address: "62 Rue de la Roquette, 75011 Paris",
     arrondissement: 11,
-    lat: 48.8544,
-    lng: 2.3717,
+    lat: 48.85533,
+    lng: 2.37415,
     price: 2,
     priceNote: "20 à 30 € par personne",
     status: "teste",
     review: "Japonais moderne, sur place.",
     tags: ["dîner", "cosy"],
+    branches: [
+      { id: "yoru-56-avenue-du-maine", address: "56 Avenue du Maine, 75015 Paris", arrondissement: 15, lat: 48.84029, lng: 2.32147 },
+    ],
   },
   {
     id: "atelier-durum",
@@ -84,8 +92,8 @@ export const places: Place[] = [
     specialty: "Dürüm et lahmacun",
     address: "41 Rue de Clignancourt, 75018 Paris",
     arrondissement: 18,
-    lat: 48.884,
-    lng: 2.3492,
+    lat: 48.88634,
+    lng: 2.34743,
     price: 1,
     priceNote: "10 à 20 € par personne",
     status: "teste",
@@ -96,13 +104,13 @@ export const places: Place[] = [
     id: "wok-saint-germain",
     name: "Le Wok Saint Germain",
     category: "restaurant",
-    halal: { status: "inconnu" },
+    halal: { status: "certifie" },
     cuisine: "thai",
     specialty: "Plats thaïs, formules",
     address: "45 Rue Dauphine, 75006 Paris",
     arrondissement: 6,
-    lat: 48.854,
-    lng: 2.3393,
+    lat: 48.85431,
+    lng: 2.33908,
     price: 2,
     priceNote: "Formule à 25 €",
     status: "teste",
@@ -118,8 +126,8 @@ export const places: Place[] = [
     specialty: "Nouilles et raviolis",
     address: "23 Boulevard des Italiens, 75002 Paris",
     arrondissement: 2,
-    lat: 48.8702,
-    lng: 2.3322,
+    lat: 48.87108,
+    lng: 2.33581,
     price: 2,
     priceNote: "15 à 20 € par personne",
     status: "teste",
@@ -135,8 +143,8 @@ export const places: Place[] = [
     specialty: "Cuisine d’Afrique de l’Ouest",
     address: "187 Avenue Jean Jaurès, 75019 Paris",
     arrondissement: 19,
-    lat: 48.8899,
-    lng: 2.3891,
+    lat: 48.88813,
+    lng: 2.38929,
     price: 2,
     priceNote: "15 à 20 € par personne",
     status: "teste",
@@ -152,17 +160,20 @@ export const places: Place[] = [
     specialty: "Plats coréens à partager",
     address: "82 Boulevard du Montparnasse, 75014 Paris",
     arrondissement: 14,
-    lat: 48.8438,
-    lng: 2.3247,
+    lat: 48.843,
+    lng: 2.32593,
     price: 2,
     priceNote: "20 à 40 € pour deux",
     status: "teste",
     review: "Plats à partager, ambiance conviviale.",
     tags: ["à partager", "convivial"],
+    branches: [
+      { id: "pocha-montparnasse-21-rue-saint-augustin", address: "21 Rue Saint-Augustin, 75002 Paris", arrondissement: 2, lat: 48.86883, lng: 2.33616 },
+    ],
   },
 
   /*
-   * Ajout du 13 décembre 2026. Une seule boutique par enseigne.
+   * Ajout du 13 décembre 2026. Enseignes à plusieurs boutiques : les autres adresses sont dans `branches`.
    * Prix estimés ; avis à écrire ; coordonnées de la Base Adresse Nationale.
    */
   {
@@ -242,6 +253,12 @@ export const places: Place[] = [
     status: "teste",
     tags: ["boulangerie", "viennoiseries"],
     links: { website: "https://www.tranchegroupe.com/" },
+    branches: [
+      { id: "tranche-rochechouart-28-rue-saint-antoine", address: "28 Rue Saint-Antoine, 75004 Paris", arrondissement: 4, lat: 48.85386, lng: 2.36557 },
+      { id: "tranche-rochechouart-5-bis-rue-saint-placide", address: "5 bis Rue Saint-Placide, 75006 Paris", arrondissement: 6, lat: 48.84987, lng: 2.32465 },
+      { id: "tranche-rochechouart-20-rue-des-dames", address: "20 Rue des Dames, 75017 Paris", arrondissement: 17, lat: 48.88493, lng: 2.32488 },
+      { id: "tranche-rochechouart-22-rue-brochant", address: "22 Rue Brochant, 75017 Paris", arrondissement: 17, lat: 48.88924, lng: 2.31858 },
+    ],
   },
   {
     id: "the-coffee-saint-germain",
@@ -258,6 +275,27 @@ export const places: Place[] = [
     status: "teste",
     tags: ["café de spécialité", "à emporter"],
     links: { website: "https://thecoffee.jp/shortcut/france/paris/the-coffee-saint-germain" },
+    branches: [
+      { id: "the-coffee-saint-germain-97-rue-saint-honore", address: "97 Rue Saint-Honoré, 75001 Paris", arrondissement: 1, lat: 48.8613, lng: 2.3431 },
+      { id: "the-coffee-saint-germain-7-rue-la-feuillade", address: "7 Rue la Feuillade, 75001 Paris", arrondissement: 1, lat: 48.86596, lng: 2.33998 },
+      { id: "the-coffee-saint-germain-21-boulevard-poissonniere", address: "21 Boulevard Poissonnière, 75002 Paris", arrondissement: 2, lat: 48.87108, lng: 2.34451 },
+      { id: "the-coffee-saint-germain-40-rue-des-gravilliers", address: "40 Rue des Gravilliers, 75003 Paris", arrondissement: 3, lat: 48.86404, lng: 2.35614 },
+      { id: "the-coffee-saint-germain-2-rue-saint-gilles", address: "2 Rue Saint-Gilles, 75003 Paris", arrondissement: 3, lat: 48.85772, lng: 2.3676 },
+      { id: "the-coffee-saint-germain-8-rue-de-la-sorbonne", address: "8 Rue de la Sorbonne, 75005 Paris", arrondissement: 5, lat: 48.84957, lng: 2.34332 },
+      { id: "the-coffee-saint-germain-77-rue-du-cardinal-lemoine", address: "77 Rue du Cardinal Lemoine, 75005 Paris", arrondissement: 5, lat: 48.84511, lng: 2.34995 },
+      { id: "the-coffee-saint-germain-61-quai-de-la-tournelle", address: "61 Quai de la Tournelle, 75005 Paris", arrondissement: 5, lat: 48.85104, lng: 2.351 },
+      { id: "the-coffee-saint-germain-50-rue-saint-placide", address: "50 Rue Saint-Placide, 75006 Paris", arrondissement: 6, lat: 48.84774, lng: 2.32606 },
+      { id: "the-coffee-saint-germain-73-rue-saint-dominique", address: "73 Rue Saint-Dominique, 75007 Paris", arrondissement: 7, lat: 48.85981, lng: 2.30923 },
+      { id: "the-coffee-saint-germain-66-rue-d-amsterdam", address: "66 Rue d’Amsterdam, 75009 Paris", arrondissement: 9, lat: 48.88024, lng: 2.32713 },
+      { id: "the-coffee-saint-germain-70-rue-des-martyrs", address: "70 Rue des Martyrs, 75009 Paris", arrondissement: 9, lat: 48.88123, lng: 2.3401 },
+      { id: "the-coffee-saint-germain-10-rue-gonnet", address: "10 Rue Gonnet, 75011 Paris", arrondissement: 11, lat: 48.85039, lng: 2.39005 },
+      { id: "the-coffee-saint-germain-28-rue-delambre", address: "28 Rue Delambre, 75014 Paris", arrondissement: 14, lat: 48.84152, lng: 2.32627 },
+      { id: "the-coffee-saint-germain-138-boulevard-de-grenelle", address: "138 Boulevard de Grenelle, 75015 Paris", arrondissement: 15, lat: 48.84867, lng: 2.29848 },
+      { id: "the-coffee-saint-germain-309-rue-de-vaugirard", address: "309 Rue de Vaugirard, 75015 Paris", arrondissement: 15, lat: 48.83874, lng: 2.29953 },
+      { id: "the-coffee-saint-germain-12-rue-brochant", address: "12 Rue Brochant, 75017 Paris", arrondissement: 17, lat: 48.88859, lng: 2.31771 },
+      { id: "the-coffee-saint-germain-61-rue-pierre-demours", address: "61 Rue Pierre Demours, 75017 Paris", arrondissement: 17, lat: 48.88306, lng: 2.29822 },
+      { id: "the-coffee-saint-germain-19-rue-yvonne-le-tac", address: "19 Rue Yvonne le Tac, 75018 Paris", arrondissement: 18, lat: 48.88418, lng: 2.33936 },
+    ],
   },
   {
     id: "mori-yoshida",
@@ -321,6 +359,12 @@ export const places: Place[] = [
     status: "teste",
     tags: ["matcha", "salon de thé"],
     links: { website: "https://shodaiparis.fr/" },
+    branches: [
+      { id: "shodai-matcha-19-rue-saint-augustin", address: "19 Rue Saint-Augustin, 75002 Paris", arrondissement: 2, lat: 48.86883, lng: 2.3363 },
+      { id: "shodai-matcha-91-rue-de-provence", address: "91 Rue de Provence, 75009 Paris", arrondissement: 9, lat: 48.87422, lng: 2.33096 },
+      { id: "shodai-matcha-20-rue-daval", address: "20 Rue Daval, 75011 Paris", arrondissement: 11, lat: 48.85444, lng: 2.37121 },
+      { id: "shodai-matcha-4-rue-gabriel-lame", address: "4 Rue Gabriel Lamé, 75012 Paris", arrondissement: 12, lat: 48.83367, lng: 2.38801 },
+    ],
   },
   {
     id: "pedone",
@@ -337,6 +381,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["glaces", "à emporter"],
     links: { website: "https://www.pedone-glacier.com" },
+    branches: [
+      { id: "pedone-centre-beaugrenelle-rue-linois", address: "Centre Beaugrenelle, Rue Linois, 75015 Paris", arrondissement: 15, lat: 48.8487, lng: 2.28231 },
+    ],
   },
   {
     id: "rollsy",
@@ -353,6 +400,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["cinnamon rolls", "goûter"],
     links: { website: "https://www.rollsy.fr/" },
+    branches: [
+      { id: "rollsy-8-rue-beaurepaire", address: "8 Rue Beaurepaire, 75010 Paris", arrondissement: 10, lat: 48.86945, lng: 2.36356 },
+    ],
   },
   {
     id: "la-creme-de-paris",
@@ -369,6 +419,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["crêpes", "gaufres"],
     links: { website: "https://www.lacremedeparis.com/" },
+    branches: [
+      { id: "la-creme-de-paris-1-quai-saint-michel", address: "1 Quai Saint-Michel, 75005 Paris", arrondissement: 5, lat: 48.85305, lng: 2.34654 },
+    ],
   },
   {
     id: "ginko",
@@ -401,6 +454,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["cheesecake", "coffee shop"],
     links: { website: "https://hosobasque.com/" },
+    branches: [
+      { id: "hoso-basque-89-rue-saint-honore", address: "89 Rue Saint-Honoré, 75001 Paris", arrondissement: 1, lat: 48.86122, lng: 2.34345 },
+    ],
   },
   {
     id: "paris-and-co",
@@ -433,6 +489,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["pizza", "panuozzo"],
     links: { website: "https://artisan-napolitain.fr/" },
+    branches: [
+      { id: "artisan-napolitain-52-rue-ordener", address: "52 Rue Ordener, 75018 Paris", arrondissement: 18, lat: 48.8919, lng: 2.34832 },
+    ],
   },
   {
     id: "baba-zulu",
@@ -526,6 +585,20 @@ export const places: Place[] = [
     review: "Uniquement pour les cookies.",
     tags: ["cookies"],
     links: { website: "https://www.junkburgers.com/" },
+    branches: [
+      { id: "junk-montmartre-9-rue-danielle-casanova", address: "9 Rue Danielle Casanova, 75001 Paris", arrondissement: 1, lat: 48.86765, lng: 2.33286 },
+      { id: "junk-montmartre-38-rue-de-saintonge", address: "38 Rue de Saintonge, 75003 Paris", arrondissement: 3, lat: 48.86269, lng: 2.36366 },
+      { id: "junk-montmartre-4-rue-de-l-ancienne-comedie", address: "4 Rue de l’Ancienne Comédie, 75006 Paris", arrondissement: 6, lat: 48.85351, lng: 2.33835 },
+      { id: "junk-montmartre-121-rue-de-sevres", address: "121 Rue de Sèvres, 75006 Paris", arrondissement: 6, lat: 48.84771, lng: 2.31924 },
+      { id: "junk-montmartre-20-rue-du-boccador", address: "20 Rue du Boccador, 75008 Paris", arrondissement: 8, lat: 48.86712, lng: 2.30228 },
+      { id: "junk-montmartre-40-rue-de-berri", address: "40 Rue de Berri, 75008 Paris", arrondissement: 8, lat: 48.87397, lng: 2.30716 },
+      { id: "junk-montmartre-24-rue-saint-lazare", address: "24 Rue Saint-Lazare, 75009 Paris", arrondissement: 9, lat: 48.87678, lng: 2.33685 },
+      { id: "junk-montmartre-120-rue-saint-maur", address: "120 Rue Saint-Maur, 75011 Paris", arrondissement: 11, lat: 48.86743, lng: 2.3759 },
+      { id: "junk-montmartre-23-cour-saint-emilion", address: "23 Cour Saint-Émilion, 75012 Paris", arrondissement: 12, lat: 48.83292, lng: 2.38615 },
+      { id: "junk-montmartre-8-rue-linois", address: "8 Rue Linois, 75015 Paris", arrondissement: 15, lat: 48.8487, lng: 2.28231 },
+      { id: "junk-montmartre-72-rue-falguiere", address: "72 Rue Falguière, 75015 Paris", arrondissement: 15, lat: 48.84042, lng: 2.31274 },
+      { id: "junk-montmartre-30-rue-legendre", address: "30 Rue Legendre, 75017 Paris", arrondissement: 17, lat: 48.88407, lng: 2.31424 },
+    ],
   },
   {
     id: "grom",
@@ -541,6 +614,9 @@ export const places: Place[] = [
     price: 1,
     status: "teste",
     tags: ["glaces", "à emporter"],
+    branches: [
+      { id: "grom-96-rue-montorgueil", address: "96 Rue Montorgueil, 75002 Paris", arrondissement: 2, lat: 48.86608, lng: 2.3472 },
+    ],
   },
   {
     id: "puffy-cookies",
@@ -557,6 +633,14 @@ export const places: Place[] = [
     status: "teste",
     tags: ["cookies", "goûter"],
     links: { website: "https://www.puffycookies.fr/" },
+    branches: [
+      { id: "puffy-cookies-21-rue-danielle-casanova", address: "21 Rue Danielle Casanova, 75001 Paris", arrondissement: 1, lat: 48.86787, lng: 2.33185 },
+      { id: "puffy-cookies-14-rue-de-bretagne", address: "14 Rue de Bretagne, 75003 Paris", arrondissement: 3, lat: 48.86282, lng: 2.3629 },
+      { id: "puffy-cookies-7-place-saint-augustin", address: "7 Place Saint-Augustin, 75008 Paris", arrondissement: 8, lat: 48.87519, lng: 2.31914 },
+      { id: "puffy-cookies-28-rue-linois", address: "28 Rue Linois, 75015 Paris", arrondissement: 15, lat: 48.84799, lng: 2.28338 },
+      { id: "puffy-cookies-101-avenue-victor-hugo", address: "101 Avenue Victor Hugo, 75116 Paris", arrondissement: 16, lat: 48.86884, lng: 2.2837 },
+      { id: "puffy-cookies-26-rue-legendre", address: "26 Rue Legendre, 75017 Paris", arrondissement: 17, lat: 48.88391, lng: 2.31396 },
+    ],
   },
   {
     id: "the-smoked-meat",
@@ -573,6 +657,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["pastrami", "burger"],
     links: { website: "https://www.thesmokedmeat.fr/" },
+    branches: [
+      { id: "the-smoked-meat-17-rue-sedaine", address: "17 Rue Sedaine, 75011 Paris", arrondissement: 11, lat: 48.85615, lng: 2.37261 },
+    ],
   },
   {
     id: "momo-house",
@@ -589,6 +676,9 @@ export const places: Place[] = [
     status: "teste",
     tags: ["momos", "raviolis"],
     links: { website: "https://momo-house.fr/fr" },
+    branches: [
+      { id: "momo-house-85-rue-montmartre", address: "85 Rue Montmartre, 75002 Paris", arrondissement: 2, lat: 48.8676, lng: 2.34376 },
+    ],
   },
   {
     id: "ozlem",
@@ -621,3 +711,9 @@ export const places: Place[] = [
     tags: ["kebab", "grillades"],
   },
 ];
+
+/** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */
+export const places: Place[] = brands.flatMap(({ branches = [], ...main }) => [
+  { ...main, brand: main.id },
+  ...branches.map((b) => ({ ...main, ...b, brand: main.id })),
+]);

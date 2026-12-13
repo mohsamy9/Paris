@@ -469,7 +469,7 @@ export default function App() {
     );
   } else if (selected) {
     viewKey = `place-${selected.brand}`; // même carte quand on passe d'une boutique à l'autre
-    cover = <PlaceCover place={selected} size={wide ? "lg" : "md"} className={`${wide ? "h-[120px]" : "h-[84px]"} shrink-0`} />;
+    cover = <PlaceCover place={selected} size={wide ? "lg" : "md"} className={`${wide ? "h-[170px]" : "h-[124px]"} shrink-0`} />;
     title = selected.name;
     subtitle = (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

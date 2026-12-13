@@ -5,6 +5,7 @@ Les adresses de Samy à Paris, toutes testées par lui, sur une carte.
 - `npm run dev` : développement
 - `npm run build` : build de production (déployé sur Vercel)
 - Les adresses sont dans `src/data/places.ts`. L'avis de Samy : `review` (texte) et `rating` (note sur 10).
+- Les photos sont dans `public/photos/`, leurs auteurs et licences dans `src/data/photos.ts`. Pour une vraie photo du lieu : champ `photo` dans `places.ts`.
 - L'ancienne version est dans `legacy/`.
 
 ## Comptes

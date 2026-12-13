@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Copy, Globe, MapPin, Navigation, Share } from "lucide-react";
+import { PHOTOS } from "../data/photos";
 import type { Place } from "../data/types";
 import type { Entry } from "../lib/account";
 import { HalalIcon, TASTES, cat, cuisineLabel, isHalalCertified, isHalalDeclared, taste } from "../lib/categories";
@@ -26,6 +27,7 @@ const card = "rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card
 export function PlaceCard({ place, branches, me, onSelect, entry, likes, onEntry }: Props) {
   const c = cat(place);
   const [toast, setToast] = useState<string | null>(null);
+  const credit = place.photo ? undefined : PHOTOS[place.brand];
   const m = me ? distance(me, place) : null;
 
   const flash = (msg: string) => {
@@ -178,6 +180,16 @@ export function PlaceCard({ place, branches, me, onSelect, entry, likes, onEntry
           Partager
         </button>
       </div>
+
+      {credit && (
+        <p className="text-[12px] leading-snug text-[var(--ink-2)]">
+          Photo d’illustration recadrée :{" "}
+          <a href={credit.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            {credit.by}
+          </a>
+          , {credit.license}
+        </p>
+      )}
 
       {toast &&
         createPortal(

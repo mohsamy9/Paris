@@ -5,6 +5,7 @@ import type { Category, Cuisine } from "../data/types";
 import { CATEGORIES, CUISINES, HalalIcon, TASTES, type Taste } from "../lib/categories";
 import { ARR_NAMES } from "../lib/arrondissements";
 import { arrShort } from "../lib/utils";
+import { ScrollRow } from "./ScrollRow";
 
 /** Carnet personnel de l'utilisateur connecté */
 export type StatusFilter = "all" | "fav" | "teste" | "a-tester";
@@ -99,7 +100,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
             value={filters.query}
             onChange={(e) => setFilters({ ...filters, query: e.target.value })}
             onFocus={onSearchFocus}
-            placeholder="Rechercher"
+            placeholder="Chercher"
             aria-label="Rechercher une adresse"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-2)] [&::-webkit-search-cancel-button]:hidden"
           />
@@ -136,7 +137,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
         </button>
       </div>
 
-      <div className="no-scrollbar pointer-events-auto -mx-3 flex gap-2 overflow-x-auto px-3 pb-2" role="group" aria-label="Filtres">
+      <ScrollRow label="Filtres" className="pointer-events-auto -mx-3" rowClassName="gap-2 px-3 pb-2" arrowClassName="top-0.5">
         {focusArr !== null && (
           <button
             type="button"
@@ -213,7 +214,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           );
         })}
 
-      </div>
+      </ScrollRow>
     </div>
   );
 });

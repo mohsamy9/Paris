@@ -45,27 +45,3 @@ export const HalalIcon = BadgeCheck;
 
 export const cat = (p: Place) => CATEGORIES[p.category];
 export const isHalalCertified = (p: Place) => p.halal.status === "certifie";
-
-export function halalSummary(p: Place): { title: string; detail: string; tone: "gold" | "blue" | "muted" } {
-  const h = p.halal;
-  switch (h.status) {
-    case "certifie":
-      return {
-        title: h.certifier ? `Halal certifié ${h.certifier}` : "Halal certifié",
-        detail: h.note ?? "Certification affichée par l’établissement.",
-        tone: "gold",
-      };
-    case "declare":
-      return { title: "Halal déclaré", detail: h.note ?? "Annoncé par l’établissement, sans organisme de certification connu.", tone: "blue" };
-    case "options":
-      return { title: "Options halal", detail: h.note ?? "Une partie de la carte seulement : demander sur place.", tone: "blue" };
-    case "non":
-      return {
-        title: "Pas halal",
-        detail: h.note ?? "La viande servie n’est pas halal.",
-        tone: "muted",
-      };
-    default:
-      return { title: "Halal à vérifier", detail: h.note ?? "Pas encore vérifié pour cette adresse.", tone: "muted" };
-  }
-}

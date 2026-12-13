@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowUpRight, Copy, Globe, MapPin, Navigation, Share } from "lucide-react";
 import type { Place } from "../data/types";
 import type { Entry } from "../lib/account";
-import { HalalIcon, TASTES, cat, cuisineLabel, halalSummary, taste } from "../lib/categories";
+import { HalalIcon, TASTES, cat, cuisineLabel, isHalalCertified, taste } from "../lib/categories";
 import { openIn, type LatLng } from "../lib/geo";
 import { distance, formatDistance, priceLabel } from "../lib/utils";
 import { BranchSwitcher } from "./BranchSwitcher";
@@ -24,7 +24,6 @@ const card = "rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card
 
 export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Props) {
   const c = cat(place);
-  const halal = halalSummary(place);
   const [toast, setToast] = useState<string | null>(null);
   const m = me ? distance(me, place) : null;
 
@@ -52,8 +51,6 @@ export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Pro
     flash("Adresse copiée");
   };
 
-  const toneBg = { gold: "var(--gold-soft)", blue: "var(--azzurro-soft)", muted: "var(--fill)" }[halal.tone];
-  const toneIcon = { gold: "var(--gold)", blue: "var(--azzurro)", muted: "var(--ink-3)" }[halal.tone];
 
   return (
     <div className="space-y-3 px-4 pb-5">
@@ -74,7 +71,7 @@ export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Pro
           )}
         </div>
         <p className="mt-2 text-[14.5px] leading-relaxed">
-          {place.review ?? <span className="text-[var(--ink-2)]">Testé par Samy. Son avis écrit arrive bientôt.</span>}
+          {place.review ?? <span className="text-[var(--ink-2)]">Ça arrive fort</span>}
         </p>
         <ul className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--hairline)] pt-3" aria-label="En bref">
           <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro-text)]">{TASTES[taste(place)]}</li>
@@ -96,21 +93,22 @@ export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Pro
         </ul>
       </section>
 
-      {/* Halal */}
-      <section className="flex gap-3 rounded-[18px] p-3.5" style={{ background: toneBg }} aria-label="Halal">
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-[13px]"
-          style={{ background: toneIcon, color: halal.tone === "gold" ? "var(--nero)" : "white" }}
-        >
-          <HalalIcon size={21} strokeWidth={2.4} aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[15.5px] font-extrabold" style={{ color: halal.tone === "gold" ? "var(--gold-text)" : halal.tone === "blue" ? "var(--azzurro-text)" : "var(--ink)" }}>
-            {halal.title}
-          </p>
-          <p className="mt-0.5 text-[13.5px] leading-snug text-[var(--ink-2)]">{halal.detail}</p>
-        </div>
-      </section>
+      {/* Halal : seulement quand la certification est connue */}
+      {isHalalCertified(place) && (
+        <section className="flex gap-3 rounded-[18px] bg-[var(--gold-soft)] p-3.5" aria-label="Halal">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-[var(--gold)] text-[var(--nero)]">
+            <HalalIcon size={21} strokeWidth={2.4} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[15.5px] font-extrabold text-[var(--gold-text)]">
+              Halal certifié{place.halal.certifier && ` ${place.halal.certifier}`}
+            </p>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-[var(--ink-2)]">
+              {place.halal.note ?? "Certification affichée par l’établissement."}
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Y aller */}
       <section className={card} aria-label="Y aller">

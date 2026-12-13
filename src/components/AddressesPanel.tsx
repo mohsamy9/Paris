@@ -6,6 +6,7 @@ import type { Entries, Entry } from "../lib/account";
 import type { LatLng } from "../lib/geo";
 import { arrLabel, distance, formatDistance, onePerBrand, priceLabel } from "../lib/utils";
 import { PlaceCover } from "./PlaceCover";
+import { ScrollRow } from "./ScrollRow";
 import { toggle, type Filters, type StatusFilter } from "./TopBar";
 
 type Sort = "pourtoi" | "proches" | "prix";
@@ -84,10 +85,10 @@ export function AddressesPanel({ places, grouped, entries, allForCounts, filters
       </div>
 
       {/* Tri et budget sur une ligne qui défile */}
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-3 pb-3" role="group" aria-label="Trier et filtrer">
+      <ScrollRow label="Trier et filtrer" rowClassName="gap-1.5 px-4 pt-3 pb-3" arrowClassName="top-3">
         {(
           [
-            ["pourtoi", "Sélection de Samy"],
+            ["pourtoi", "Ma sélection"],
             ["proches", "Les plus proches"],
             ["prix", "Les moins chers"],
           ] as const
@@ -118,7 +119,7 @@ export function AddressesPanel({ places, grouped, entries, allForCounts, filters
             {priceLabel(p)}
           </button>
         ))}
-      </div>
+      </ScrollRow>
 
       {places.length === 0 ? (
         <div className="px-6 pt-2 pb-6 text-center">{empty}</div>

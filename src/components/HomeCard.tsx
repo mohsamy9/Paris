@@ -14,7 +14,7 @@ export function HomeCover() {
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--nero)]/90 via-[var(--nero)]/25 to-transparent" />
       <div className="absolute right-4 bottom-3 left-4">
         <p className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em] text-white">Samy in Paris</p>
-        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Mes adresses à Paris, testées une par une</p>
+        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Mes adresses à Paris, prends exemple, fils</p>
       </div>
     </div>
   );
@@ -37,8 +37,8 @@ export function HomeCard({ entries, onAccount, highlight, onStatus, onSelect, on
   return (
     <div className="space-y-3 px-4 pt-3 pb-5">
       <p className="text-[14.5px] leading-snug text-[var(--ink-2)]">
-        Moi c’est Samy. J’ai testé toutes ces adresses moi-même, et je te donne mon avis. À toi de te faire le tien.
-        Pour le halal, la pastille jaune signale une certification connue.
+        Les adresses que j’ai testées et que je recommande. Crée-toi un compte pour garder tes favorites et les noter, et
+        envoie-moi un message si tu veux que j’ajoute une adresse que tu recommandes.
       </p>
 
       {entries ? (

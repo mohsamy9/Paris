@@ -9,7 +9,7 @@ import { PlaceCover } from "./PlaceCover";
 import { ScrollRow } from "./ScrollRow";
 import { toggle, type Filters, type StatusFilter } from "./TopBar";
 
-type Sort = "pourtoi" | "proches" | "prix";
+type Sort = "pourtoi" | "likes" | "proches" | "prix";
 
 type Props = {
   places: Place[];
@@ -40,10 +40,11 @@ export function AddressesPanel({ places, grouped, entries, likes, allForCounts, 
     const byDistance = me ? [...places].sort((a, b) => distance(me, a) - distance(me, b)) : places;
     const list = grouped ? onePerBrand(byDistance) : [...places];
     if (sort === "proches" && me) list.sort((a, b) => distance(me, a) - distance(me, b));
+    else if (sort === "likes") list.sort((a, b) => (likes[b.brand] ?? 0) - (likes[a.brand] ?? 0) || (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name, "fr"));
     else if (sort === "prix") list.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name, "fr"));
     else list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name, "fr"));
     return list;
-  }, [places, grouped, sort, me]);
+  }, [places, grouped, sort, me, likes]);
 
   const nBranches = (p: Place) => (grouped ? places.filter((x) => x.brand === p.brand).length : 1);
   const favorites = onePerBrand(places).filter((p) => (p.rating ?? 0) >= 8);
@@ -90,6 +91,7 @@ export function AddressesPanel({ places, grouped, entries, likes, allForCounts, 
         {(
           [
             ["pourtoi", "Ma sélection"],
+            ["likes", "Les plus likés"],
             ["proches", "Les plus proches"],
             ["prix", "Les moins chers"],
           ] as const

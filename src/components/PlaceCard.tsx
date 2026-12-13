@@ -17,12 +17,13 @@ type Props = {
   onSelect: (id: string) => void;
   /** Carnet de l'utilisateur pour cette enseigne */
   entry: Entry | undefined;
+  likes: number;
   onEntry: (patch: Partial<Omit<Entry, "t">>) => void;
 };
 
 const card = "rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]";
 
-export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Props) {
+export function PlaceCard({ place, branches, me, onSelect, entry, likes, onEntry }: Props) {
   const c = cat(place);
   const [toast, setToast] = useState<string | null>(null);
   const m = me ? distance(me, place) : null;
@@ -56,7 +57,7 @@ export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Pro
     <div className="space-y-3 px-4 pb-5">
       {branches.length > 1 && <BranchSwitcher place={place} branches={branches} onSelect={onSelect} />}
 
-      <MyReview entry={entry} onChange={onEntry} />
+      <MyReview entry={entry} likes={likes} onChange={onEntry} />
 
       {/* L'avis de Samy, puis les critères objectifs */}
       <section className={card} aria-label="L’avis de Samy">

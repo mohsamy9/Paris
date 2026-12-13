@@ -55,3 +55,5 @@ export function onePerBrand(list: Place[]) {
 export function street(p: Place) {
   return p.address.replace(/, 75\d{3} Paris$/, "");
 }
+
+export const likesLabel = (n: number) => `${n.toLocaleString("fr")} like${n > 1 ? "s" : ""}`;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /** Ce qu'un utilisateur garde sur une enseigne. `t` : date de la dernière modification. */
 export type Entry = { like?: boolean; state?: "teste" | "a-tester"; rating?: number; note?: string; t: number };
@@ -22,7 +22,13 @@ function read(): Account | null {
   }
 }
 
-type Reply = { name: string; code?: string; entries: Entries };
+type Reply = { name: string; code?: string; entries: Entries; likes?: Likes };
+
+/** Nombre de likes par enseigne, tous comptes confondus. */
+export type Likes = Record<string, number>;
+/** mine : mes likes déjà compris dans `total`, pour afficher les suivants sans attendre le serveur. */
+type Public = { total: Likes; mine: string[] };
+const likedIn = (entries: Entries) => Object.keys(entries).filter((id) => entries[id].like);
 
 async function call(body: object, keepalive = false): Promise<Reply> {
   let res: Response;
@@ -56,6 +62,34 @@ export function useAccount() {
   const ref = useRef(account);
   const dirty = useRef(false);
 
+  const [pub, setPub] = useState<Public>({ total: {}, mine: [] });
+
+  const likes = useMemo(() => {
+    const out = { ...pub.total };
+    const now = likedIn(account?.entries ?? {});
+    for (const id of now) if (!pub.mine.includes(id)) out[id] = (out[id] ?? 0) + 1;
+    for (const id of pub.mine) if (!now.includes(id)) out[id] = Math.max(0, (out[id] ?? 0) - 1);
+    return out;
+  }, [pub, account]);
+
+  /** Réponse d'un compte : ses propres likes y sont comptés. */
+  const receive = useCallback((r: Reply) => {
+    if (r.likes) setPub({ total: r.likes, mine: likedIn(r.entries) });
+  }, []);
+
+  /** Sans compte en ligne : les totaux publics seuls. */
+  const loadLikes = useCallback(async () => {
+    try {
+      const res = await fetch("/api/account");
+      if (!res.ok) return;
+      const { likes: total } = (await res.json()) as { likes?: Likes };
+      const a = ref.current;
+      if (total) setPub({ total, mine: a?.code ? likedIn(a.entries) : [] });
+    } catch {
+      /* hors ligne : on garde les derniers totaux */
+    }
+  }, []);
+
   const store = useCallback((a: Account | null) => {
     ref.current = a;
     setAccount(a);
@@ -66,7 +100,7 @@ export function useAccount() {
   /** Envoie nos changements et récupère ceux des autres appareils. */
   const push = useCallback(async () => {
     const a = ref.current;
-    if (!a) return;
+    if (!a) return loadLikes();
     dirty.current = false;
     try {
       const r = a.code
@@ -75,14 +109,16 @@ export function useAccount() {
       const now = ref.current;
       if (!now || now.name !== a.name) return;
       store({ name: r.name, code: a.code ?? r.code, entries: merge(r.entries, now.entries) });
+      receive(r);
       setConflict(false);
       setSync(dirty.current ? "pending" : "ok");
     } catch (e) {
       dirty.current = true;
       setConflict(e === "taken" && !a.code);
       setSync(a.code ? "pending" : "local");
+      await loadLikes();
     }
-  }, [store]);
+  }, [store, receive, loadLikes]);
 
   // Au lancement et au retour sur l'appli
   useEffect(() => {
@@ -125,6 +161,7 @@ export function useAccount() {
       try {
         const r = await call({ action: "create", name, entries });
         store({ name: r.name, code: r.code, entries });
+        receive(r);
         setSync("ok");
       } catch (e) {
         if (e !== "unavailable") return e as AccountError;
@@ -134,7 +171,7 @@ export function useAccount() {
       setConflict(false);
       return null;
     },
-    [store],
+    [store, receive],
   );
 
   const login = useCallback(
@@ -142,17 +179,20 @@ export function useAccount() {
       try {
         const r = await call({ action: "sync", name, code });
         store({ name: r.name, code: code.toUpperCase().replace(/[^A-Z0-9]/g, ""), entries: r.entries });
+        receive(r);
         setSync("ok");
         return null;
       } catch (e) {
         return e as AccountError;
       }
     },
-    [store],
+    [store, receive],
   );
 
   const logout = useCallback(() => {
     window.clearTimeout(timer.current);
+    // Déconnecté, mes likes restent dans le total
+    setPub((p) => ({ ...p, mine: [] }));
     store(null);
     setSync("local");
     setConflict(false);
@@ -162,6 +202,12 @@ export function useAccount() {
     const a = ref.current;
     try {
       if (a?.code) await call({ action: "delete", name: a.name, code: a.code });
+      // Compte supprimé : ses likes disparaissent du total
+      setPub((p) => {
+        const total = { ...p.total };
+        for (const id of p.mine) total[id] = Math.max(0, (total[id] ?? 0) - 1);
+        return { total, mine: [] };
+      });
       logout();
       return null;
     } catch (e) {
@@ -169,7 +215,7 @@ export function useAccount() {
     }
   }, [logout]);
 
-  return { account, sync, conflict, update, create, login, logout, remove };
+  return { account, likes, sync, conflict, update, create, login, logout, remove };
 }
 
 export type AccountApi = ReturnType<typeof useAccount>;

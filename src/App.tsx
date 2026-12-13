@@ -486,7 +486,7 @@ export default function App() {
         {selected.specialty}, {arrLabel(selected.arrondissement)}
       </span>
     );
-    body = <PlaceCard place={selected} branches={branches} me={me} onSelect={selectBranch} entry={entries[selected.brand]} onEntry={(patch) => editEntry(selected.brand, patch)} />;
+    body = <PlaceCard place={selected} branches={branches} me={me} onSelect={selectBranch} entry={entries[selected.brand]} likes={accountApi.likes[selected.brand] ?? 0} onEntry={(patch) => editEntry(selected.brand, patch)} />;
   } else if (home) {
     viewKey = "home";
     cover = <HomeCover />;
@@ -516,6 +516,7 @@ export default function App() {
       <AddressesPanel
         places={results}
         entries={entries}
+        likes={accountApi.likes}
         onStatus={showStatus}
         grouped={focusArr === null}
         allForCounts={focusArr === null ? onePerBrand(base) : inArr(base)}
@@ -540,6 +541,7 @@ export default function App() {
         me={me}
         places={filtered}
         entries={entries}
+        likes={accountApi.likes}
         onRetry={locate}
         onPickOnMap={() => setPickingMe(true)}
         onChange={() => {

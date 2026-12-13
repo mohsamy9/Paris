@@ -1,10 +1,16 @@
 import { Bookmark, Check, Heart } from "lucide-react";
 import type { Entry } from "../lib/account";
+import { likesLabel } from "../lib/utils";
 
-type Props = { entry: Entry | undefined; onChange: (patch: Partial<Omit<Entry, "t">>) => void };
+type Props = {
+  entry: Entry | undefined;
+  /** Likes de tous les utilisateurs, le mien compris */
+  likes: number;
+  onChange: (patch: Partial<Omit<Entry, "t">>) => void;
+};
 
 /** Le carnet de l'utilisateur sur une adresse : favori, testé / à tester, note sur 10 et mot personnel. */
-export function MyReview({ entry, onChange }: Props) {
+export function MyReview({ entry, likes, onChange }: Props) {
   const tested = entry?.state === "teste";
   const todo = entry?.state === "a-tester";
   const btn = (on: boolean) =>
@@ -28,6 +34,13 @@ export function MyReview({ entry, onChange }: Props) {
           À tester
         </button>
       </div>
+
+      {likes > 0 && (
+        <p className="flex items-center gap-1.5 px-1.5 pt-2.5 pb-1 text-[13.5px] font-bold tabular-nums">
+          <Heart size={14} className="fill-[var(--like)] text-[var(--like)]" aria-hidden />
+          {likesLabel(likes)}
+        </p>
+      )}
 
       {tested && (
         <div className="px-1.5 pt-3 pb-1.5">

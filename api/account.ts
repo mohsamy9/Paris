@@ -7,12 +7,15 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
  */
 type Entry = { like?: boolean; state?: "teste" | "a-tester"; rating?: number; note?: string; t: number };
 type Entries = Record<string, Entry>;
-type User = { name: string; hash: string; entries: Entries };
+/** liked : enseignes de ce compte déjà comptées dans les likes publics */
+type User = { name: string; hash: string; entries: Entries; liked?: string[] };
 
 const URL_ = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
 
-async function redis<T>(...command: (string | number)[]): Promise<T> {
+type Command = (string | number)[];
+
+async function redis<T>(...command: Command): Promise<T> {
   const res = await fetch(URL_!, {
     method: "POST",
     headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
@@ -22,6 +25,47 @@ async function redis<T>(...command: (string | number)[]): Promise<T> {
   if (!res.ok || body.error) throw new Error(body.error ?? `Redis ${res.status}`);
   return body.result;
 }
+
+/** Plusieurs commandes en un seul aller-retour. */
+async function pipeline(commands: Command[]): Promise<number[]> {
+  if (!commands.length) return [];
+  const res = await fetch(`${URL_!.replace(/\/$/, "")}/pipeline`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(commands),
+  });
+  if (!res.ok) throw new Error(`Redis ${res.status}`);
+  const body = (await res.json()) as { result?: number; error?: string }[];
+  return body.map((r) => {
+    if (r.error) throw new Error(r.error);
+    return r.result ?? 0;
+  });
+}
+
+/*
+ * Likes publics : seul le total par enseigne sort d'ici, jamais les pseudos.
+ * `likes:<enseigne>` (ensemble de comptes) garantit un like par compte ; `likes` garde les totaux.
+ */
+async function countLikes(key: string, user: Pick<User, "entries" | "liked">, after: string[]) {
+  const counted = user.liked ?? [];
+  // Un like enregistré mais pas encore noté comme compté doit aussi pouvoir être retiré
+  const before = [...new Set([...counted, ...likedIn(user.entries)])];
+  const changes = [
+    ...after.filter((b) => !counted.includes(b)).map((b) => ["SADD", b, 1] as const),
+    ...before.filter((b) => !after.includes(b)).map((b) => ["SREM", b, -1] as const),
+  ];
+  const done = await pipeline(changes.map(([cmd, b]) => [cmd, `likes:${b}`, key]));
+  await pipeline(changes.filter((_, i) => done[i] === 1).map(([, b, n]) => ["HINCRBY", "likes", b, n]));
+}
+
+async function readLikes(): Promise<Record<string, number>> {
+  const flat = (await redis<string[] | null>("HGETALL", "likes")) ?? [];
+  const out: Record<string, number> = {};
+  for (let i = 0; i < flat.length; i += 2) if (Number(flat[i + 1]) > 0) out[flat[i]] = Number(flat[i + 1]);
+  return out;
+}
+
+const likedIn = (entries: Entries) => Object.keys(entries).filter((id) => entries[id].like);
 
 const reply = (status: number, body: object) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -67,6 +111,17 @@ async function tooMany(req: Request, what: string, max: number) {
   return n > max;
 }
 
+/** Les likes de tout le monde, sans compte. */
+export async function GET(): Promise<Response> {
+  if (!URL_ || !TOKEN) return reply(503, { error: "unavailable" });
+  try {
+    return Response.json({ likes: await readLikes() }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=5" } });
+  } catch (e) {
+    console.error(e);
+    return reply(503, { error: "unavailable" });
+  }
+}
+
 export async function POST(req: Request): Promise<Response> {
   if (!URL_ || !TOKEN) return reply(503, { error: "unavailable" });
   try {
@@ -87,7 +142,10 @@ export async function POST(req: Request): Promise<Response> {
       const code = newCode();
       const user: User = { name, hash: sha(code), entries: sanitize(body.entries) };
       const ok = await redis<string | null>("SET", key, JSON.stringify(user), "NX");
-      return ok ? reply(201, { name, code, entries: user.entries }) : reply(409, { error: "taken" });
+      if (!ok) return reply(409, { error: "taken" });
+      // Le compte existe déjà : un raté ici sera rattrapé à la prochaine synchro, `liked` n'étant pas encore noté
+      const likes = await countLikes(key, user, likedIn(user.entries)).then(readLikes).catch(() => undefined);
+      return reply(201, { name, code, entries: user.entries, likes });
     }
 
     const raw = await redis<string | null>("GET", key);
@@ -101,10 +159,15 @@ export async function POST(req: Request): Promise<Response> {
     if (body.action === "sync") {
       const entries = merge(user.entries, sanitize(body.entries));
       // XX : ne recrée pas un compte supprimé entre-temps
-      if (body.entries) await redis("SET", key, JSON.stringify({ ...user, entries }), "XX");
-      return reply(200, { name: user.name, entries });
+      if (body.entries) {
+        const liked = likedIn(entries);
+        await countLikes(key, user, liked);
+        await redis("SET", key, JSON.stringify({ ...user, entries, liked }), "XX");
+      }
+      return reply(200, { name: user.name, entries, likes: await readLikes() });
     }
     if (body.action === "delete") {
+      await countLikes(key, user, []);
       await redis("DEL", key);
       return reply(200, { ok: true });
     }

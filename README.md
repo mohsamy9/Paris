@@ -14,4 +14,6 @@ Un utilisateur choisit un pseudo unique ; le serveur lui donne un code pour se r
 
 Pour l'activer : Vercel, projet, onglet Storage, créer une base **Upstash for Redis** et la relier au projet
 (variables `KV_REST_API_URL` et `KV_REST_API_TOKEN`), puis redéployer.
+Les likes sont publics : tout le monde voit leur nombre par enseigne (un par compte), jamais les pseudos.
+
 Sans base, les comptes restent sur l'appareil et s'enregistrent en ligne dès qu'elle existe.

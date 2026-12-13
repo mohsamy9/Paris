@@ -1,6 +1,6 @@
 import { Hand, Loader2, LocateFixed, MapPin } from "lucide-react";
 import type { Place } from "../data/types";
-import type { Entries } from "../lib/account";
+import type { Entries, Likes } from "../lib/account";
 import { inAppBrowser, platform, type GeoError, type MyPosition } from "../lib/geo";
 import { distance, onePerBrand } from "../lib/utils";
 import { Row } from "./AddressesPanel";
@@ -13,13 +13,14 @@ type Props = {
   me: MyPosition | null;
   places: Place[];
   entries: Entries;
+  likes: Likes;
   onRetry: () => void;
   onPickOnMap: () => void;
   onChange: () => void;
   onSelect: (id: string) => void;
 };
 
-export function NearPanel({ state, error, me, places, entries, onRetry, onPickOnMap, onChange, onSelect }: Props) {
+export function NearPanel({ state, error, me, places, entries, likes, onRetry, onPickOnMap, onChange, onSelect }: Props) {
   if (state === "locating") {
     return (
       <p className="flex items-center gap-2 px-4 pb-6 text-[14px] font-semibold text-[var(--ink-2)]">
@@ -48,7 +49,7 @@ export function NearPanel({ state, error, me, places, entries, onRetry, onPickOn
           <ul className="space-y-2 px-3">
             {near.map((p) => (
               <li key={p.id}>
-                <Row place={p} entry={entries[p.brand]} me={me} onSelect={onSelect} />
+                <Row place={p} entry={entries[p.brand]} likes={likes[p.brand]} me={me} onSelect={onSelect} />
               </li>
             ))}
           </ul>

@@ -30,9 +30,9 @@ export type Place = {
   /** 1 = moins de 15 €, 2 = 15 à 30 €, 3 = plus de 30 € par personne */
   price: 1 | 2 | 3;
   priceNote?: string;
-  status: "teste" | "a-tester";
-  /** Note sur 5, seulement si testé */
+  /** Note de Samy sur 10 */
   rating?: number;
+  /** Avis de Samy */
   review?: string;
   tags: string[];
   links?: { website?: string; instagram?: string };

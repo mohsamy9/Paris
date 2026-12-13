@@ -1,20 +1,24 @@
 import { Marker } from "react-map-gl/mapbox";
-import { Check } from "lucide-react";
+import { Bookmark, Check, Heart } from "lucide-react";
 import type { Place } from "../data/types";
+import type { Entry } from "../lib/account";
 import { cat, isHalalCertified } from "../lib/categories";
 
 type Props = {
   place: Place;
+  entry?: Entry;
   selected: boolean;
   dimmed: boolean;
   showLabel: boolean;
   onSelect: (id: string) => void;
 };
 
-export function Pin({ place, selected, dimmed, showLabel, onSelect }: Props) {
+export function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Props) {
   const c = cat(place);
   const Icon = c.icon;
   const halal = isHalalCertified(place);
+  // Une seule pastille personnelle, en haut à gauche : le cœur passe avant « à tester »
+  const mine = entry?.like ? "like" : entry?.state === "a-tester" ? "todo" : null;
   return (
     <Marker
       longitude={place.lng}
@@ -28,7 +32,7 @@ export function Pin({ place, selected, dimmed, showLabel, onSelect }: Props) {
     >
       <button
         type="button"
-        aria-label={`${place.name}, ${c.short}${halal ? ", halal certifié" : ""}`}
+        aria-label={`${place.name}, ${c.short}${halal ? ", halal certifié" : ""}${mine === "like" ? ", dans tes favoris" : mine ? ", à tester" : ""}`}
         className="group relative flex cursor-pointer flex-col items-center transition-opacity duration-300"
         style={{ opacity: dimmed ? 0.3 : 1 }}
       >
@@ -51,6 +55,15 @@ export function Pin({ place, selected, dimmed, showLabel, onSelect }: Props) {
             className="-mt-[4px] size-0 border-x-[6px] border-t-[8px] border-x-transparent drop-shadow-[0_2px_1px_rgb(0_0_0/0.15)]"
             style={{ borderTopColor: selected ? "var(--gold)" : "white" }}
           />
+          {mine && (
+            <span
+              aria-hidden
+              className="absolute -top-1 -left-1.5 flex size-[17px] items-center justify-center rounded-full border-2 border-white text-white"
+              style={{ background: mine === "like" ? "var(--like)" : "var(--todo)" }}
+            >
+              {mine === "like" ? <Heart size={8} strokeWidth={3} className="fill-current" /> : <Bookmark size={8} strokeWidth={3} className="fill-current" />}
+            </span>
+          )}
           {halal && (
             <span
               aria-hidden

@@ -7,6 +7,7 @@ export type DockTab = "list" | "arr" | "near";
 type Props = {
   active: DockTab | null;
   onTab: (t: DockTab) => void;
+  surpriseOpen: boolean;
   onSurprise: () => void;
 };
 
@@ -17,7 +18,7 @@ const TABS: { id: DockTab; label: string; icon: LucideIcon }[] = [
 ];
 
 /** Console : noire à libellés jaunes en sombre, blanche en clair ; Surprise bleu ou rose-rouge. */
-export function Dock({ active, onTab, onSurprise }: Props) {
+export function Dock({ active, onTab, surpriseOpen, onSurprise }: Props) {
   const [spins, setSpins] = useState(0);
   const item =
     "relative flex h-[58px] w-[78px] flex-col items-center justify-center gap-1 rounded-[16px] text-[11px] font-bold whitespace-nowrap transition-colors";
@@ -52,6 +53,7 @@ export function Dock({ active, onTab, onSurprise }: Props) {
       })}
       <button
         type="button"
+        aria-expanded={surpriseOpen}
         onClick={() => {
           setSpins((s) => s + 1);
           onSurprise();

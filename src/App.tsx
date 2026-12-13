@@ -4,11 +4,13 @@ import { Dices, Hand } from "lucide-react";
 import { places as allPlaces } from "./data/places";
 import type { Category, Cuisine, Place } from "./data/types";
 import { MapView } from "./components/MapView";
-import { TopBar, emptyFilters, hasActiveFilters, type Filters } from "./components/TopBar";
+import { TopBar, emptyFilters, hasActiveFilters, type Filters, type StatusFilter } from "./components/TopBar";
 import { CuisinePicker } from "./components/CuisinePicker";
 import { Dock, type DockTab } from "./components/Dock";
 import { Card } from "./components/Card";
-import { AddressesPanel } from "./components/AddressesPanel";
+import { AddressesPanel, inStatus } from "./components/AddressesPanel";
+import { AccountPanel } from "./components/AccountPanel";
+import { SurprisePanel, noSurpriseFilters, surprisePool } from "./components/SurprisePanel";
 import { NearPanel, type LocState } from "./components/NearPanel";
 import { PlaceCard } from "./components/PlaceCard";
 import { PlaceCover } from "./components/PlaceCover";
@@ -16,12 +18,14 @@ import { HomeCard, HomeCover } from "./components/HomeCard";
 import { MapHint } from "./components/MapHint";
 import { useMediaQuery } from "./lib/hooks";
 import { useTheme } from "./lib/theme";
+import { useAccount, type Entries, type Entry } from "./lib/account";
 import { ARR_NAMES, loadArrBounds, type BBox } from "./lib/arrondissements";
-import { CATEGORIES, CUISINES, isHalalCertified } from "./lib/categories";
+import { CATEGORIES, CUISINES, isHalalCertified, taste, type Taste } from "./lib/categories";
 import { getPosition, type GeoError, type LatLng, type MyPosition } from "./lib/geo";
 import { arrLabel, arrShort, distance, matchesQuery, onePerBrand } from "./lib/utils";
 
 const DESKTOP_CARD_TOP = 126;
+const NO_ENTRIES: Entries = {};
 
 // Lien partagé (?lieu=…) : on ouvre la fiche, puis on nettoie l'adresse
 // pour qu'une actualisation reparte de zéro (Paris, sans filtre).
@@ -46,7 +50,15 @@ export default function App() {
   const [locState, setLocState] = useState<LocState>("idle");
   const [geoError, setGeoError] = useState<GeoError | null>(null);
   const [pickingMe, setPickingMe] = useState(false);
-  const [cuisineOpen, setCuisineOpen] = useState(false);
+  /** Panneau ouvert par-dessus le reste : le fermer ramène à ce qu'il y avait dessous */
+  const [panel, setPanel] = useState<"cuisine" | "surprise" | "account" | null>(null);
+  const cuisineOpen = panel === "cuisine";
+  const [surpriseFilters, setSurpriseFilters] = useState(noSurpriseFilters);
+
+  const accountApi = useAccount();
+  const entries = accountApi.account?.entries ?? NO_ENTRIES;
+  // Geste fait sans compte (cœur, testé…) : appliqué dès que le compte existe
+  const pending = useRef<(() => void) | null>(null);
 
   const selected = allPlaces.find((p) => p.id === selectedId) ?? null;
   // Boutiques de la même enseigne, par arrondissement
@@ -54,7 +66,7 @@ export default function App() {
     () => allPlaces.filter((p) => p.brand === selected?.brand).sort((a, b) => a.arrondissement - b.arrondissement),
     [selected?.brand],
   );
-  const cardOpen = !pickingMe && (cuisineOpen || selected !== null || home || tab === "list" || tab === "near");
+  const cardOpen = !pickingMe && (panel !== null || selected !== null || home || tab === "list" || tab === "near");
 
   useEffect(() => {
     loadArrBounds().then(setArrBounds).catch(() => {});
@@ -62,13 +74,14 @@ export default function App() {
 
   /* ---------- Données dérivées ---------- */
 
-  // Tous les filtres sauf le statut (testée / à tester) et l'arrondissement
+  // Tous les filtres sauf le carnet (favoris, testées, à tester) et l'arrondissement
   const base = useMemo(
     () =>
       allPlaces.filter(
         (p) =>
           matchesQuery(p, filters.query) &&
           (!filters.halal || isHalalCertified(p)) &&
+          (filters.taste === null || taste(p) === filters.taste) &&
           (filters.cats.size === 0 || filters.cats.has(p.category)) &&
           (filters.cuisines.size === 0 || filters.cuisines.has(p.cuisine)) &&
           (filters.prices.size === 0 || filters.prices.has(p.price)),
@@ -77,8 +90,8 @@ export default function App() {
   );
 
   const filtered = useMemo(
-    () => (filters.status === "all" ? base : base.filter((p) => p.status === filters.status)),
-    [base, filters.status],
+    () => (filters.status === "all" ? base : base.filter((p) => inStatus(entries[p.brand], filters.status))),
+    [base, filters.status, entries],
   );
 
   const inArr = useCallback((list: Place[]) => (focusArr === null ? list : list.filter((p) => p.arrondissement === focusArr)), [focusArr]);
@@ -90,13 +103,15 @@ export default function App() {
   const counts = useMemo(() => {
     const cats = Object.fromEntries(Object.keys(CATEGORIES).map((k) => [k, 0])) as Record<Category, number>;
     const cuisines = Object.fromEntries(Object.keys(CUISINES).map((k) => [k, 0])) as Record<Cuisine, number>;
+    const tastes: Record<Taste, number> = { sale: 0, sucre: 0 };
     let halal = 0;
     for (const p of onePerBrand(allPlaces)) {
       cats[p.category]++;
+      tastes[taste(p)]++;
       cuisines[p.cuisine]++;
       if (isHalalCertified(p)) halal++;
     }
-    return { halal, cats, cuisines };
+    return { halal, tastes, cats, cuisines };
   }, []);
 
   // Quartiers : aucun pin tant qu'on n'a pas choisi d'arrondissement, puis ceux de l'arrondissement
@@ -188,7 +203,7 @@ export default function App() {
       setSelectedId(id);
       setSurprised(false);
       setHome(false);
-      setCuisineOpen(false);
+      setPanel(null);
       flyToPlace(p);
     },
     [flyToPlace],
@@ -202,11 +217,11 @@ export default function App() {
   };
 
   const closeCard = useCallback(() => {
-    if (cuisineOpen) setCuisineOpen(false);
+    if (panel) setPanel(null);
     else if (selectedId) setSelectedId(null);
     else if (home) setHome(false);
     else setTab(null);
-  }, [selectedId, home, cuisineOpen]);
+  }, [selectedId, home, panel]);
 
   const pickArr = useCallback(
     (n: number | null) => {
@@ -244,10 +259,10 @@ export default function App() {
     centerOn(pos);
   };
 
-  const dockActive = selected || home || cuisineOpen ? null : tab;
+  const dockActive = selected || home || panel ? null : tab;
 
   const onTab = (t: DockTab) => {
-    setCuisineOpen(false);
+    setPanel(null);
     setSelectedId(null);
     setHome(false);
     setPickingMe(false);
@@ -274,7 +289,9 @@ export default function App() {
   };
 
   const surprise = () => {
-    const pool = (results.length ? results : allPlaces).filter((p) => p.id !== selectedId);
+    const all = surprisePool(allPlaces, surpriseFilters, entries);
+    const others = all.filter((p) => p.brand !== selected?.brand);
+    const pool = others.length ? others : all;
     if (pool.length === 0) return;
     // On tire d'abord l'enseigne, puis la boutique : une chaîne n'a pas plus de chances qu'un resto unique
     const draw = (list: Place[]) => list[Math.floor(Math.random() * list.length)];
@@ -283,10 +300,52 @@ export default function App() {
     setSelectedId(p.id);
     setSurprised(true);
     setHome(false);
-    setCuisineOpen(false);
+    setPanel(null);
     setPickingMe(false);
     flyToPlace(p);
   };
+
+  const openPanel = (p: "surprise" | "account") => {
+    setPickingMe(false);
+    setPanel(panel === p ? null : p);
+  };
+
+  /** Onglets et tuiles du carnet : la liste filtrée, ou la création du compte s'il n'y en a pas. */
+  const showStatus = (st: StatusFilter, reset = false) => {
+    const show = () => {
+      setFilters((f) => ({ ...(reset ? emptyFilters() : f), status: st }));
+      if (reset) setFocusArr(null);
+      setPanel(null);
+      setSelectedId(null);
+      setHome(false);
+      setTab("list");
+    };
+    if (st === "all" || accountApi.account) return show();
+    pending.current = show;
+    setPanel("account");
+  };
+
+  const editEntry = (brand: string, patch: Partial<Omit<Entry, "t">>) => {
+    if (accountApi.account) return accountApi.update(brand, patch);
+    pending.current = () => {
+      accountApi.update(brand, patch);
+      setPanel(null);
+    };
+    setPanel("account");
+  };
+
+  // Déconnexion : plus de carnet, donc plus de filtre dessus
+  const connected = accountApi.account !== null;
+  useEffect(() => {
+    if (!connected) {
+      setFilters((f) => (f.status === "all" ? f : { ...f, status: "all" }));
+      setSurpriseFilters((f) => (f.todo ? { ...f, todo: false } : f));
+    }
+  }, [connected]);
+  // Panneau refermé sans créer de compte : on oublie le geste
+  useEffect(() => {
+    if (panel !== "account") pending.current = null;
+  }, [panel]);
 
   const goHome = () => {
     if (home) {
@@ -298,7 +357,7 @@ export default function App() {
     setSelectedId(null);
     setTab(null);
     setPickingMe(false);
-    setCuisineOpen(false);
+    setPanel(null);
     setHome(true);
     // La carte ne bouge pas : l'accueil s'ouvre par-dessus la vue actuelle
   };
@@ -356,11 +415,11 @@ export default function App() {
     </>
   );
 
-  const top = [...allPlaces].filter((p) => (p.rating ?? 0) >= 4).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
+  const top = [...allPlaces].filter((p) => (p.rating ?? 0) >= 8).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
   const highlight = top
-    ? { place: top, label: "Coup de cœur" }
+    ? { place: top, label: "Coup de cœur de Samy" }
     : allPlaces.length
-      ? { place: allPlaces[allPlaces.length - 1], label: "Dernière adresse ajoutée" }
+      ? { place: onePerBrand(allPlaces).at(-1)!, label: "Dernière adresse ajoutée" }
       : null;
 
   let title: React.ReactNode = null;
@@ -382,9 +441,30 @@ export default function App() {
         counts={counts.cuisines}
         resultCount={listCount}
         onDone={() => {
-          setCuisineOpen(false);
+          setPanel(null);
           setTab("list");
         }}
+      />
+    );
+  } else if (panel === "surprise") {
+    viewKey = "surprise";
+    tall = true;
+    title = "Surprise";
+    subtitle = "Choisis une envie, ou laisse faire le hasard.";
+    body = <SurprisePanel places={allPlaces} entries={entries} filters={surpriseFilters} setFilters={setSurpriseFilters} onGo={surprise} />;
+  } else if (panel === "account") {
+    viewKey = "account";
+    tall = true;
+    title = accountApi.account && !accountApi.conflict ? accountApi.account.name : "Ton carnet";
+    body = (
+      <AccountPanel
+        api={accountApi}
+        onReady={() => {
+          const then = pending.current;
+          pending.current = null;
+          then?.();
+        }}
+        onStatus={(st) => showStatus(st, true)}
       />
     );
   } else if (selected) {
@@ -394,31 +474,31 @@ export default function App() {
     subtitle = (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {surprised && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--azzurro)] px-2 py-0.5 text-[12px] font-bold text-white">
-            <Dices size={12} strokeWidth={2.6} aria-hidden />
-            Tiré au sort
-          </span>
+          <button
+            type="button"
+            onClick={surprise}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--surprise)] px-3 text-[13px] font-bold text-[var(--on-surprise)] active:scale-95"
+          >
+            <Dices size={14} strokeWidth={2.6} aria-hidden />
+            Une autre
+          </button>
         )}
-        {CUISINES[selected.cuisine].label}, {arrLabel(selected.arrondissement)}
+        {selected.specialty}, {arrLabel(selected.arrondissement)}
       </span>
     );
-    body = <PlaceCard place={selected} branches={branches} me={me} onSelect={selectBranch} />;
+    body = <PlaceCard place={selected} branches={branches} me={me} onSelect={selectBranch} entry={entries[selected.brand]} onEntry={(patch) => editEntry(selected.brand, patch)} />;
   } else if (home) {
     viewKey = "home";
     cover = <HomeCover />;
     tall = true;
     body = (
       <HomeCard
-        tested={onePerBrand(allPlaces).filter((p) => p.status === "teste").length}
-        toTry={onePerBrand(allPlaces).filter((p) => p.status === "a-tester").length}
+        entries={accountApi.account?.entries ?? null}
+        onAccount={() => openPanel("account")}
         highlight={highlight}
-        onStatus={(st) => {
-          setFilters({ ...emptyFilters(), status: st });
-          setHome(false);
-          setTab("list");
-        }}
+        onStatus={(st) => showStatus(st, true)}
         onSelect={select}
-        onSurprise={surprise}
+        onSurprise={() => openPanel("surprise")}
         onList={() => {
           setHome(false);
           setTab("list");
@@ -428,13 +508,15 @@ export default function App() {
   } else if (tab === "list") {
     viewKey = "list";
     tall = true;
-    title = focusArr ? `${arrShort(focusArr)}, ${ARR_NAMES[focusArr]}` : "Nos adresses";
+    title = focusArr ? `${arrShort(focusArr)}, ${ARR_NAMES[focusArr]}` : filters.status !== "all" ? "Mon carnet" : "Les adresses de Samy";
     subtitle = hasActiveFilters({ ...filters, status: "all" }) || focusArr !== null
       ? `${listCount} adresse${listCount > 1 ? "s" : ""} avec ces filtres`
       : null;
     body = (
       <AddressesPanel
         places={results}
+        entries={entries}
+        onStatus={showStatus}
         grouped={focusArr === null}
         allForCounts={focusArr === null ? onePerBrand(base) : inArr(base)}
         filters={filters}
@@ -442,7 +524,7 @@ export default function App() {
         me={me}
         onSelect={select}
         onAskLocation={locate}
-        showShelf={!hasActiveFilters({ ...filters, status: "all" }) && focusArr === null && filters.status !== "a-tester"}
+        showShelf={!hasActiveFilters({ ...filters, status: "all" }) && focusArr === null && filters.status === "all"}
         empty={empty}
       />
     );
@@ -457,6 +539,7 @@ export default function App() {
         error={geoError}
         me={me}
         places={filtered}
+        entries={entries}
         onRetry={locate}
         onPickOnMap={() => setPickingMe(true)}
         onChange={() => {
@@ -477,6 +560,7 @@ export default function App() {
         ref={mapRef}
         theme={theme}
         places={mapPins}
+        entries={entries}
         selectedId={selectedId}
         me={me}
         focusArr={focusArr}
@@ -488,7 +572,8 @@ export default function App() {
         onPickMe={(lat, lng) => setManual({ lat, lng }, "Point choisi sur la carte")}
         onBackgroundClick={() => {
           searchRef.current?.blur();
-          if (selectedId) setSelectedId(null);
+          if (panel) setPanel(null);
+          else if (selectedId) setSelectedId(null);
           else if (home) setHome(false);
           else if (tab !== "arr") setTab(null);
         }}
@@ -505,15 +590,18 @@ export default function App() {
           counts={counts}
           cuisineOpen={cuisineOpen}
           onCuisine={() => {
-            if (cuisineOpen) setCuisineOpen(false);
+            if (cuisineOpen) setPanel(null);
             else {
-              setCuisineOpen(true);
+              setPanel("cuisine");
               setPickingMe(false);
             }
           }}
           focusArr={focusArr}
           onClearArr={() => pickArr(null)}
+          userName={accountApi.account?.name ?? null}
+          onAccount={() => openPanel("account")}
           onSearchFocus={() => {
+            setPanel(null);
             if (!wide) {
               setSelectedId(null);
               setHome(false);
@@ -565,7 +653,7 @@ export default function App() {
         <span>Touche la carte là où tu es</span>
       </MapHint>
 
-      <Dock active={dockActive} onTab={onTab} onSurprise={surprise} />
+      <Dock active={dockActive} onTab={onTab} surpriseOpen={panel === "surprise"} onSurprise={() => openPanel("surprise")} />
     </div>
   );
 }

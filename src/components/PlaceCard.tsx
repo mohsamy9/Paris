@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Bookmark, Copy, Globe, MapPin, Navigation, Share, Star } from "lucide-react";
+import { ArrowUpRight, Copy, Globe, MapPin, Navigation, Share } from "lucide-react";
 import type { Place } from "../data/types";
-import { HalalIcon, cat, cuisineLabel, halalSummary } from "../lib/categories";
+import type { Entry } from "../lib/account";
+import { HalalIcon, TASTES, cat, cuisineLabel, halalSummary, taste } from "../lib/categories";
 import { openIn, type LatLng } from "../lib/geo";
 import { distance, formatDistance, priceLabel } from "../lib/utils";
 import { BranchSwitcher } from "./BranchSwitcher";
+import { MyReview } from "./MyReview";
 
 type Props = {
   place: Place;
@@ -13,11 +15,14 @@ type Props = {
   branches: Place[];
   me: LatLng | null;
   onSelect: (id: string) => void;
+  /** Carnet de l'utilisateur pour cette enseigne */
+  entry: Entry | undefined;
+  onEntry: (patch: Partial<Omit<Entry, "t">>) => void;
 };
 
 const card = "rounded-[18px] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]";
 
-export function PlaceCard({ place, branches, me, onSelect }: Props) {
+export function PlaceCard({ place, branches, me, onSelect, entry, onEntry }: Props) {
   const c = cat(place);
   const halal = halalSummary(place);
   const [toast, setToast] = useState<string | null>(null);
@@ -53,6 +58,43 @@ export function PlaceCard({ place, branches, me, onSelect }: Props) {
   return (
     <div className="space-y-3 px-4 pb-5">
       {branches.length > 1 && <BranchSwitcher place={place} branches={branches} onSelect={onSelect} />}
+
+      <MyReview entry={entry} onChange={onEntry} />
+
+      {/* L'avis de Samy, puis les critères objectifs */}
+      <section className={card} aria-label="L’avis de Samy">
+        <div className="flex items-center gap-2.5">
+          <img src="/logo-96.png" alt="" width={30} height={30} className="size-[30px] rounded-[10px] object-cover" />
+          <h3 className="font-display min-w-0 flex-1 text-[17px] font-extrabold tracking-[-0.02em]">L’avis de Samy</h3>
+          {place.rating !== undefined && (
+            <span className="font-display text-[20px] font-extrabold tabular-nums" aria-label={`${place.rating} sur 10`}>
+              {place.rating.toLocaleString("fr")}
+              <span className="text-[13px] font-bold text-[var(--ink-2)]">/10</span>
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-[14.5px] leading-relaxed">
+          {place.review ?? <span className="text-[var(--ink-2)]">Testé par Samy. Son avis écrit arrive bientôt.</span>}
+        </p>
+        <ul className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--hairline)] pt-3" aria-label="En bref">
+          <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro-text)]">{TASTES[taste(place)]}</li>
+          <li className="rounded-full px-2.5 py-1 text-[12px] font-bold text-white" style={{ background: c.color }}>
+            {c.short}
+          </li>
+          {place.cuisine !== "sucre" && (
+            <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro-text)]">{cuisineLabel(place)}</li>
+          )}
+          <li className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-bold">
+            {priceLabel(place.price)}
+            {place.priceNote && <span className="font-medium text-[var(--ink-2)]">, {place.priceNote.toLowerCase()}</span>}
+          </li>
+          {place.tags.filter((t) => t !== c.short.toLowerCase()).map((t) => (
+            <li key={t} className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-semibold">
+              {t}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Halal */}
       <section className="flex gap-3 rounded-[18px] p-3.5" style={{ background: toneBg }} aria-label="Halal">
@@ -108,49 +150,6 @@ export function PlaceCard({ place, branches, me, onSelect }: Props) {
             Copier
           </span>
         </button>
-      </section>
-
-      {/* Notre avis */}
-      <section className={card}>
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-[17px] font-extrabold tracking-[-0.02em]">Notre avis</h3>
-          {place.status === "a-tester" ? (
-            <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[12px] font-bold text-[var(--azzurro-text)]">
-              <Bookmark size={12} className="fill-current" aria-hidden />À tester
-            </span>
-          ) : place.rating ? (
-            <span className="flex items-center gap-0.5" aria-label={`${place.rating} sur 5`}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Star
-                  key={n}
-                  size={15}
-                  aria-hidden
-                  className={n <= place.rating! ? "fill-[var(--gold)] text-[var(--gold)]" : "text-[var(--ink-3)]"}
-                />
-              ))}
-            </span>
-          ) : null}
-        </div>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--ink-2)]">
-          {place.review ?? (place.status === "a-tester" ? `On veut tester : ${place.specialty.toLowerCase()}.` : "Pas encore d’avis écrit.")}
-        </p>
-        <ul className="mt-3 flex flex-wrap gap-1.5">
-          <li className="rounded-full px-2.5 py-1 text-[12px] font-bold text-white" style={{ background: c.color }}>
-            {c.short}
-          </li>
-          <li className="rounded-full bg-[var(--azzurro-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--azzurro-text)]">
-            {cuisineLabel(place)}
-          </li>
-          <li className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-bold">
-            {priceLabel(place.price)}
-            {place.priceNote && <span className="font-medium text-[var(--ink-2)]">, {place.priceNote.toLowerCase()}</span>}
-          </li>
-          {place.tags.map((t) => (
-            <li key={t} className="rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-semibold">
-              {t}
-            </li>
-          ))}
-        </ul>
       </section>
 
       <div className="flex flex-wrap gap-2 pt-1">

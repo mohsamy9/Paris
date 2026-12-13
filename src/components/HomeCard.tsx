@@ -1,8 +1,11 @@
-import { Bookmark, Check, ChevronRight, Dices, Map as MapIcon, Navigation, UtensilsCrossed } from "lucide-react";
+import { ChevronRight, Dices, Map as MapIcon, Navigation, UserRound, UtensilsCrossed } from "lucide-react";
 import type { Place } from "../data/types";
 import { cuisineLabel } from "../lib/categories";
+import type { Entries } from "../lib/account";
 import { arrLabel } from "../lib/utils";
+import { MyTiles } from "./AccountPanel";
 import { PlaceCover } from "./PlaceCover";
+import type { StatusFilter } from "./TopBar";
 
 export function HomeCover() {
   return (
@@ -11,52 +14,47 @@ export function HomeCover() {
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--nero)]/90 via-[var(--nero)]/25 to-transparent" />
       <div className="absolute right-4 bottom-3 left-4">
         <p className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em] text-white">Samy in Paris</p>
-        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Notre carnet d’adresses à Paris</p>
+        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Mes adresses à Paris, testées une par une</p>
       </div>
     </div>
   );
 }
 
 type Props = {
-  tested: number;
-  toTry: number;
+  /** null : pas de compte sur cet appareil */
+  entries: Entries | null;
+  onAccount: () => void;
   highlight: { place: Place; label: string } | null;
-  onStatus: (s: "teste" | "a-tester") => void;
+  onStatus: (s: StatusFilter) => void;
   onSelect: (id: string) => void;
   onSurprise: () => void;
   onList: () => void;
 };
 
-export function HomeCard({ tested, toTry, highlight, onStatus, onSelect, onSurprise, onList }: Props) {
+export function HomeCard({ entries, onAccount, highlight, onStatus, onSelect, onSurprise, onList }: Props) {
   const tile =
     "flex items-center gap-3 rounded-2xl bg-[var(--surface)] p-3 text-left shadow-[var(--shadow-card)] active:scale-[0.98] transition-transform";
   return (
     <div className="space-y-3 px-4 pt-3 pb-5">
       <p className="text-[14.5px] leading-snug text-[var(--ink-2)]">
-        Les adresses qu’on a testées, avec notre note et notre avis, et celles qu’on veut tester. Pour le halal, on
-        indique seulement ce qu’on a vérifié : la pastille jaune signale une certification connue.
+        Moi c’est Samy. J’ai testé toutes ces adresses moi-même, et je te donne mon avis. À toi de te faire le tien.
+        Pour le halal, la pastille jaune signale une certification connue.
       </p>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => onStatus("teste")} className={tile}>
+      {entries ? (
+        <MyTiles entries={entries} onStatus={onStatus} />
+      ) : (
+        <button type="button" onClick={onAccount} className={`${tile} w-full`}>
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--azzurro)] text-white">
-            <Check size={20} strokeWidth={3} aria-hidden />
+            <UserRound size={20} strokeWidth={2.5} aria-hidden />
           </span>
-          <span className="min-w-0">
-            <span className="font-display block text-[22px] leading-none font-extrabold">{tested}</span>
-            <span className="block text-[13px] font-semibold text-[var(--ink-2)]">testées</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold">Crée ton carnet</span>
+            <span className="block text-[13px] leading-snug text-[var(--ink-2)]">Un pseudo suffit pour garder tes favoris et tes notes.</span>
           </span>
+          <ChevronRight size={18} className="shrink-0 text-[var(--ink-3)]" aria-hidden />
         </button>
-        <button type="button" onClick={() => onStatus("a-tester")} className={tile}>
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--gold)] text-[var(--nero)]">
-            <Bookmark size={19} strokeWidth={2.6} aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="font-display block text-[22px] leading-none font-extrabold">{toTry}</span>
-            <span className="block text-[13px] font-semibold text-[var(--ink-2)]">à tester</span>
-          </span>
-        </button>
-      </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <button

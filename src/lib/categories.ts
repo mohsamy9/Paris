@@ -34,6 +34,11 @@ export const CUISINES: Record<Cuisine, { label: string; hint: string }> = {
   sucre: { label: "Sucré", hint: "Glaces, pâtisseries, gaufres" },
 };
 
+/** Les deux grandes familles ; cafés et matcha comptent avec le sucré. */
+export type Taste = "sale" | "sucre";
+export const taste = (p: Place): Taste => (p.cuisine === "sucre" ? "sucre" : "sale");
+export const TASTES: Record<Taste, string> = { sale: "Salé", sucre: "Sucré" };
+
 export const cuisineLabel = (p: Place) => CUISINES[p.cuisine].label;
 
 export const HalalIcon = BadgeCheck;
@@ -61,6 +66,6 @@ export function halalSummary(p: Place): { title: string; detail: string; tone: "
         tone: "muted",
       };
     default:
-      return { title: "Halal à vérifier", detail: h.note ?? "On n’a pas encore vérifié pour cette adresse.", tone: "muted" };
+      return { title: "Halal à vérifier", detail: h.note ?? "Pas encore vérifié pour cette adresse.", tone: "muted" };
   }
 }

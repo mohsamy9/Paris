@@ -1,16 +1,18 @@
 import { forwardRef } from "react";
-import { ChevronDown, Moon, Search, Sun, X } from "lucide-react";
+import { CakeSlice, ChevronDown, Moon, Search, Sun, UserRound, UtensilsCrossed, X } from "lucide-react";
 import type { Theme } from "../lib/theme";
 import type { Category, Cuisine } from "../data/types";
-import { CATEGORIES, CUISINES, HalalIcon } from "../lib/categories";
+import { CATEGORIES, CUISINES, HalalIcon, TASTES, type Taste } from "../lib/categories";
 import { ARR_NAMES } from "../lib/arrondissements";
 import { arrShort } from "../lib/utils";
 
-export type StatusFilter = "all" | "teste" | "a-tester";
+/** Carnet personnel de l'utilisateur connecté */
+export type StatusFilter = "all" | "fav" | "teste" | "a-tester";
 
 export type Filters = {
   query: string;
   halal: boolean;
+  taste: Taste | null;
   cats: Set<Category>;
   cuisines: Set<Cuisine>;
   prices: Set<1 | 2 | 3>;
@@ -20,6 +22,7 @@ export type Filters = {
 export const emptyFilters = (): Filters => ({
   query: "",
   halal: false,
+  taste: null,
   cats: new Set(),
   cuisines: new Set(),
   prices: new Set(),
@@ -27,7 +30,7 @@ export const emptyFilters = (): Filters => ({
 });
 
 export const hasActiveFilters = (f: Filters) =>
-  f.query.trim() !== "" || f.halal || f.cats.size > 0 || f.cuisines.size > 0 || f.prices.size > 0 || f.status !== "all";
+  f.query.trim() !== "" || f.halal || f.taste !== null || f.cats.size > 0 || f.cuisines.size > 0 || f.prices.size > 0 || f.status !== "all";
 
 export function toggle<T>(set: Set<T>, v: T) {
   const next = new Set(set);
@@ -39,7 +42,7 @@ export function toggle<T>(set: Set<T>, v: T) {
 type Props = {
   filters: Filters;
   setFilters: (f: Filters) => void;
-  counts: { halal: number; cats: Record<Category, number> };
+  counts: { halal: number; tastes: Record<Taste, number>; cats: Record<Category, number> };
   cuisineOpen: boolean;
   onCuisine: () => void;
   focusArr: number | null;
@@ -48,11 +51,14 @@ type Props = {
   onLogo: () => void;
   theme: Theme;
   onToggleTheme: () => void;
+  /** Pseudo de l'utilisateur connecté */
+  userName: string | null;
+  onAccount: () => void;
   wide: boolean;
 };
 
 export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
-  { filters, setFilters, counts, cuisineOpen, onCuisine, focusArr, onClearArr, onSearchFocus, onLogo, theme, onToggleTheme, wide },
+  { filters, setFilters, counts, cuisineOpen, onCuisine, focusArr, onClearArr, onSearchFocus, onLogo, theme, onToggleTheme, userName, onAccount, wide },
   inputRef,
 ) {
   const chip =
@@ -93,7 +99,7 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
             value={filters.query}
             onChange={(e) => setFilters({ ...filters, query: e.target.value })}
             onFocus={onSearchFocus}
-            placeholder={wide ? "Resto, cuisine, quartier" : "Un resto, une cuisine, un quartier"}
+            placeholder="Rechercher"
             aria-label="Rechercher une adresse"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-2)] [&::-webkit-search-cancel-button]:hidden"
           />
@@ -116,6 +122,17 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[var(--ink-2)] transition-colors hover:bg-[var(--fill)] hover:text-[var(--ink)]"
         >
           {theme === "dark" ? <Sun size={18} strokeWidth={2.2} aria-hidden /> : <Moon size={18} strokeWidth={2.2} aria-hidden />}
+        </button>
+        <button
+          type="button"
+          onClick={onAccount}
+          aria-label={userName ? `Mon compte, ${userName}` : "Créer un compte ou me connecter"}
+          title={userName ?? "Mon compte"}
+          className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold transition-transform active:scale-95 ${
+            userName ? "bg-[var(--azzurro)] text-white" : "bg-[var(--fill)] text-[var(--ink)]"
+          }`}
+        >
+          {userName ? [...userName][0].toUpperCase() : <UserRound size={18} strokeWidth={2.3} aria-hidden />}
         </button>
       </div>
 
@@ -145,6 +162,24 @@ export const TopBar = forwardRef<HTMLInputElement, Props>(function TopBar(
           Halal certifié
           {n(counts.halal, filters.halal)}
         </button>
+
+        {(Object.keys(TASTES) as Taste[]).map((t) => {
+          const active = filters.taste === t;
+          const Icon = t === "sale" ? UtensilsCrossed : CakeSlice;
+          return (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilters({ ...filters, taste: active ? null : t })}
+              className={`${chip} ${active ? on : idle}`}
+            >
+              <Icon size={15} strokeWidth={2.4} className={active ? undefined : "text-[var(--azzurro-text)]"} aria-hidden />
+              {TASTES[t]}
+              {n(counts.tastes[t], active)}
+            </button>
+          );
+        })}
 
         <button
           type="button"

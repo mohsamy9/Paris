@@ -11,6 +11,9 @@
   --nero: #0b0b14;
   --gold: #ffc72c;
   --cat-street: #0b0b14;
+  /* Carnet personnel : favori, à tester */
+  --like: #f0386b;
+  --todo: #0a8f6a;
 }
 
 /* Thème sombre (par défaut) : noir et bleu nuit qui tire vers le violet */

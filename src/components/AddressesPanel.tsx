@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Bookmark, Star } from "lucide-react";
+import { Bookmark, Check, Heart } from "lucide-react";
 import type { Place } from "../data/types";
 import { cuisineLabel } from "../lib/categories";
+import type { Entries, Entry } from "../lib/account";
 import type { LatLng } from "../lib/geo";
 import { arrLabel, distance, formatDistance, onePerBrand, priceLabel } from "../lib/utils";
 import { PlaceCover } from "./PlaceCover";
@@ -13,9 +14,11 @@ type Props = {
   places: Place[];
   /** Une seule ligne par enseigne, avec son nombre d'adresses */
   grouped: boolean;
-  /** Résultats sans le filtre testé / à tester, pour les compteurs */
+  entries: Entries;
+  /** Résultats sans le filtre du carnet, pour les compteurs */
   allForCounts: Place[];
   filters: Filters;
+  onStatus: (s: StatusFilter) => void;
   setFilters: (f: Filters) => void;
   me: LatLng | null;
   onSelect: (id: string) => void;
@@ -24,9 +27,10 @@ type Props = {
   empty: React.ReactNode;
 };
 
-const score = (p: Place) => (p.rating ?? 0) * 10 + (p.status === "teste" ? 1 : 0);
+/** L'adresse correspond-elle à l'onglet du carnet ? */
+export const inStatus = (e: Entry | undefined, s: StatusFilter) => (s === "all" ? true : s === "fav" ? !!e?.like : e?.state === s);
 
-export function AddressesPanel({ places, grouped, allForCounts, filters, setFilters, me, onSelect, onAskLocation, showShelf, empty }: Props) {
+export function AddressesPanel({ places, grouped, entries, allForCounts, filters, onStatus, setFilters, me, onSelect, onAskLocation, showShelf, empty }: Props) {
   const [sort, setSort] = useState<Sort>("pourtoi");
 
   const sorted = useMemo(() => {
@@ -35,19 +39,19 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
     const list = grouped ? onePerBrand(byDistance) : [...places];
     if (sort === "proches" && me) list.sort((a, b) => distance(me, a) - distance(me, b));
     else if (sort === "prix") list.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name, "fr"));
-    else list.sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, "fr"));
+    else list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name, "fr"));
     return list;
   }, [places, grouped, sort, me]);
 
   const nBranches = (p: Place) => (grouped ? places.filter((x) => x.brand === p.brand).length : 1);
-  const favorites = onePerBrand(places).filter((p) => (p.rating ?? 0) >= 4);
-  const nTested = allForCounts.filter((p) => p.status === "teste").length;
-  const nToTry = allForCounts.length - nTested;
+  const favorites = onePerBrand(places).filter((p) => (p.rating ?? 0) >= 8);
+  const count = (s: StatusFilter) => allForCounts.filter((p) => inStatus(entries[p.brand], s)).length;
 
   const tabs: [StatusFilter, string, number][] = [
     ["all", "Toutes", allForCounts.length],
-    ["teste", "Testées", nTested],
-    ["a-tester", "À tester", nToTry],
+    ["fav", "Favoris", count("fav")],
+    ["teste", "Testées", count("teste")],
+    ["a-tester", "À tester", count("a-tester")],
   ];
 
   const pill = (on: boolean) =>
@@ -57,8 +61,8 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
 
   return (
     <div className="pb-4">
-      {/* Testées / à tester : le cœur du carnet */}
-      <div className="mx-4 grid grid-cols-3 gap-1 rounded-2xl bg-[var(--fill)] p-1" role="radiogroup" aria-label="Statut">
+      {/* Le carnet de l'utilisateur */}
+      <div className="mx-3 grid grid-cols-4 gap-0.5 rounded-2xl bg-[var(--fill)] p-1" role="radiogroup" aria-label="Mon carnet">
         {tabs.map(([k, label, n]) => {
           const on = filters.status === k;
           return (
@@ -67,13 +71,13 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => setFilters({ ...filters, status: k })}
-              className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-[14px] font-bold transition-colors ${
+              onClick={() => onStatus(k)}
+              className={`flex h-11 flex-col items-center justify-center rounded-xl text-[13px] leading-tight font-bold transition-colors ${
                 on ? "bg-[var(--azzurro)] text-white shadow-sm" : "text-[var(--ink-2)]"
               }`}
             >
               {label}
-              <span className={`text-[12px] ${on ? "text-white/70" : "text-[var(--ink-3)]"}`}>{n}</span>
+              <span className={`text-[11.5px] tabular-nums ${on ? "text-white/75" : "text-[var(--ink-2)]"}`}>{n}</span>
             </button>
           );
         })}
@@ -83,7 +87,7 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-3 pb-3" role="group" aria-label="Trier et filtrer">
         {(
           [
-            ["pourtoi", "Pour toi"],
+            ["pourtoi", "Sélection de Samy"],
             ["proches", "Les plus proches"],
             ["prix", "Les moins chers"],
           ] as const
@@ -121,8 +125,8 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
       ) : (
         <>
           {showShelf && favorites.length > 0 && (
-            <section className="pb-2" aria-label="Coups de cœur">
-              <h3 className="font-display px-4 pb-2 text-[17px] font-extrabold tracking-[-0.02em]">Coups de cœur</h3>
+            <section className="pb-2" aria-label="Les coups de cœur de Samy">
+              <h3 className="font-display px-4 pb-2 text-[17px] font-extrabold tracking-[-0.02em]">Les coups de cœur de Samy</h3>
               <ul className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto px-4 pb-2">
                 {favorites.map((p) => (
                   <li key={p.id} className="snap-start">
@@ -142,7 +146,7 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
           <ul className="space-y-2 px-3" aria-label="Adresses">
             {sorted.map((p) => (
               <li key={p.id}>
-                <Row place={p} branchCount={nBranches(p)} me={me} onSelect={onSelect} />
+                <Row place={p} entry={entries[p.brand]} branchCount={nBranches(p)} me={me} onSelect={onSelect} />
               </li>
             ))}
           </ul>
@@ -152,9 +156,9 @@ export function AddressesPanel({ places, grouped, allForCounts, filters, setFilt
   );
 }
 
-type RowProps = { place: Place; branchCount?: number; me: LatLng | null; onSelect: (id: string) => void };
+type RowProps = { place: Place; entry?: Entry; branchCount?: number; me: LatLng | null; onSelect: (id: string) => void };
 
-export function Row({ place: p, branchCount = 1, me, onSelect }: RowProps) {
+export function Row({ place: p, entry, branchCount = 1, me, onSelect }: RowProps) {
   const m = me ? distance(me, p) : null;
   return (
     <button
@@ -175,17 +179,18 @@ export function Row({ place: p, branchCount = 1, me, onSelect }: RowProps) {
       <span className="flex shrink-0 flex-col items-end gap-1 text-right tabular-nums">
         {m !== null ? (
           <span className="text-[14px] font-bold">{formatDistance(m)}</span>
-        ) : p.status === "a-tester" ? (
-          <span className="flex items-center gap-1 rounded-full bg-[var(--azzurro-soft)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--azzurro-text)]">
-            <Bookmark size={11} className="fill-current" aria-hidden />À tester
+        ) : p.rating !== undefined ? (
+          <span className="text-[14px] font-extrabold">
+            {p.rating.toLocaleString("fr")}
+            <span className="text-[11.5px] font-bold text-[var(--ink-2)]">/10</span>
           </span>
-        ) : p.rating ? (
-          <span className="flex items-center gap-0.5 text-[13px] font-bold">
-            <Star size={13} className="fill-[var(--gold)] text-[var(--gold)]" aria-hidden />
-            {p.rating}
+        ) : null}
+        {(entry?.like || entry?.state) && (
+          <span className="flex items-center gap-1">
+            {entry.like && <Heart size={14} className="fill-[var(--like)] text-[var(--like)]" aria-label="Favori" />}
+            {entry.state === "teste" && <Check size={15} strokeWidth={3} className="text-[var(--azzurro-text)]" aria-label="Testée" />}
+            {entry.state === "a-tester" && <Bookmark size={14} className="fill-[var(--todo)] text-[var(--todo)]" aria-label="À tester" />}
           </span>
-        ) : (
-          <span className="rounded-full bg-[var(--fill)] px-2 py-0.5 text-[11.5px] font-bold text-[var(--ink-2)]">Testée</span>
         )}
         {m === null && <span className="text-[12.5px] font-bold text-[var(--ink-2)]">{priceLabel(p.price)}</span>}
       </span>

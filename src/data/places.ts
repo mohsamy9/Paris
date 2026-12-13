@@ -1,8 +1,9 @@
 import type { Brand, Place } from "./types";
 
 /**
- * Adresses reprises de l'ancienne version (restaurants et glacier).
- * Le statut halal n'était pas renseigné : "inconnu" jusqu'à vérification.
+ * Les adresses de Samy, toutes testées par lui.
+ * Son avis : `review` (texte) et `rating` (note sur 10), affichés tels quels sur la fiche.
+ * Halal "inconnu" tant que ce n'est pas vérifié.
  */
 const brands: Brand[] = [
   {
@@ -18,7 +19,6 @@ const brands: Brand[] = [
     lng: 2.38483,
     price: 1,
     priceNote: "Environ 13 € par personne",
-    status: "teste",
     review: "Waffle burgers (le burger est servi dans une gaufre) et poulet frit.",
     tags: ["street food", "décontracté"],
     links: { website: "https://restaurants.crispysoul.fr/paris-11/" },
@@ -41,7 +41,6 @@ const brands: Brand[] = [
     lng: 2.35582,
     price: 1,
     priceNote: "Environ 7 €",
-    status: "teste",
     review: "Glaces aux parfums originaux, à emporter pour une balade dans le Marais.",
     tags: ["dessert", "à emporter", "balade"],
     links: { website: "https://wearereys.com/contact" },
@@ -59,7 +58,6 @@ const brands: Brand[] = [
     lng: 2.33382,
     price: 2,
     priceNote: "15 à 20 € par personne",
-    status: "teste",
     review: "Udon et cuisine japonaise, format cantine.",
     tags: ["udon", "cantine"],
   },
@@ -76,7 +74,6 @@ const brands: Brand[] = [
     lng: 2.37415,
     price: 2,
     priceNote: "20 à 30 € par personne",
-    status: "teste",
     review: "Japonais moderne, sur place.",
     tags: ["dîner", "cosy"],
     branches: [
@@ -96,7 +93,6 @@ const brands: Brand[] = [
     lng: 2.34743,
     price: 1,
     priceNote: "10 à 20 € par personne",
-    status: "teste",
     review: "Dürüm et lahmacun.",
     tags: ["street food", "sandwich"],
   },
@@ -113,7 +109,6 @@ const brands: Brand[] = [
     lng: 2.33908,
     price: 2,
     priceNote: "Formule à 25 €",
-    status: "teste",
     review: "Plats thaïs classiques, formules.",
     tags: ["formule"],
   },
@@ -130,7 +125,6 @@ const brands: Brand[] = [
     lng: 2.33581,
     price: 2,
     priceNote: "15 à 20 € par personne",
-    status: "teste",
     review: "Nouilles et raviolis.",
     tags: ["nouilles", "raviolis"],
   },
@@ -147,7 +141,6 @@ const brands: Brand[] = [
     lng: 2.38929,
     price: 2,
     priceNote: "15 à 20 € par personne",
-    status: "teste",
     review: "Plats traditionnels d’Afrique de l’Ouest.",
     tags: ["plats traditionnels"],
   },
@@ -164,7 +157,6 @@ const brands: Brand[] = [
     lng: 2.32593,
     price: 2,
     priceNote: "20 à 40 € pour deux",
-    status: "teste",
     review: "Plats à partager, ambiance conviviale.",
     tags: ["à partager", "convivial"],
     branches: [
@@ -174,7 +166,7 @@ const brands: Brand[] = [
 
   /*
    * Ajout du 13 décembre 2026. Enseignes à plusieurs boutiques : les autres adresses sont dans `branches`.
-   * Prix estimés ; avis à écrire ; coordonnées de la Base Adresse Nationale.
+   * Prix estimés ; coordonnées de la Base Adresse Nationale.
    */
   {
     id: "boneshaker",
@@ -188,7 +180,6 @@ const brands: Brand[] = [
     lat: 48.86794,
     lng: 2.34777,
     price: 1,
-    status: "teste",
     tags: ["donuts", "goûter"],
     links: { website: "https://boneshakerparis.com/" },
   },
@@ -204,7 +195,6 @@ const brands: Brand[] = [
     lat: 48.85879,
     lng: 2.35451,
     price: 1,
-    status: "teste",
     tags: ["pâtisserie", "goûter"],
     links: { website: "https://www.neulo.fr/" },
   },
@@ -220,7 +210,6 @@ const brands: Brand[] = [
     lat: 48.86715,
     lng: 2.33585,
     price: 1,
-    status: "teste",
     tags: ["matcha", "mille-crêpes"],
   },
   {
@@ -235,7 +224,6 @@ const brands: Brand[] = [
     lat: 48.86603,
     lng: 2.33582,
     price: 1,
-    status: "teste",
     tags: ["matcha", "coffee shop"],
   },
   {
@@ -250,7 +238,6 @@ const brands: Brand[] = [
     lat: 48.881,
     lng: 2.34654,
     price: 1,
-    status: "teste",
     tags: ["boulangerie", "viennoiseries"],
     links: { website: "https://www.tranchegroupe.com/" },
     branches: [
@@ -272,7 +259,6 @@ const brands: Brand[] = [
     lat: 48.85448,
     lng: 2.33815,
     price: 1,
-    status: "teste",
     tags: ["café de spécialité", "à emporter"],
     links: { website: "https://thecoffee.jp/shortcut/france/paris/the-coffee-saint-germain" },
     branches: [
@@ -309,7 +295,6 @@ const brands: Brand[] = [
     lat: 48.84799,
     lng: 2.31221,
     price: 1,
-    status: "teste",
     tags: ["pâtisserie", "goûter"],
     links: { website: "https://moriyoshida.fr/" },
   },
@@ -325,7 +310,6 @@ const brands: Brand[] = [
     lat: 48.85674,
     lng: 2.37754,
     price: 1,
-    status: "teste",
     tags: ["cheesecake", "goûter"],
     links: { website: "https://cheesycakes.fr/" },
   },
@@ -341,7 +325,6 @@ const brands: Brand[] = [
     lat: 48.86351,
     lng: 2.35794,
     price: 1,
-    status: "teste",
     tags: ["cookies", "goûter"],
   },
   {
@@ -356,7 +339,6 @@ const brands: Brand[] = [
     lat: 48.86489,
     lng: 2.35688,
     price: 1,
-    status: "teste",
     tags: ["matcha", "salon de thé"],
     links: { website: "https://shodaiparis.fr/" },
     branches: [
@@ -378,7 +360,6 @@ const brands: Brand[] = [
     lat: 48.86712,
     lng: 2.33506,
     price: 1,
-    status: "teste",
     tags: ["glaces", "à emporter"],
     links: { website: "https://www.pedone-glacier.com" },
     branches: [
@@ -397,7 +378,6 @@ const brands: Brand[] = [
     lat: 48.86443,
     lng: 2.34938,
     price: 1,
-    status: "teste",
     tags: ["cinnamon rolls", "goûter"],
     links: { website: "https://www.rollsy.fr/" },
     branches: [
@@ -416,7 +396,6 @@ const brands: Brand[] = [
     lat: 48.87174,
     lng: 2.34325,
     price: 1,
-    status: "teste",
     tags: ["crêpes", "gaufres"],
     links: { website: "https://www.lacremedeparis.com/" },
     branches: [
@@ -435,7 +414,6 @@ const brands: Brand[] = [
     lat: 48.8782,
     lng: 2.38546,
     price: 1,
-    status: "teste",
     tags: ["pâtisserie", "goûter"],
     links: { website: "https://patisserieginko.com" },
   },
@@ -451,7 +429,6 @@ const brands: Brand[] = [
     lat: 48.85416,
     lng: 2.36452,
     price: 1,
-    status: "teste",
     tags: ["cheesecake", "coffee shop"],
     links: { website: "https://hosobasque.com/" },
     branches: [
@@ -470,7 +447,6 @@ const brands: Brand[] = [
     lat: 48.84546,
     lng: 2.27806,
     price: 1,
-    status: "teste",
     tags: ["boulangerie", "pâtisserie"],
     links: { website: "https://boulangerieparisandco.fr/" },
   },
@@ -486,7 +462,6 @@ const brands: Brand[] = [
     lat: 48.84602,
     lng: 2.2958,
     price: 2,
-    status: "teste",
     tags: ["pizza", "panuozzo"],
     links: { website: "https://artisan-napolitain.fr/" },
     branches: [
@@ -505,7 +480,6 @@ const brands: Brand[] = [
     lat: 48.87105,
     lng: 2.36401,
     price: 1,
-    status: "teste",
     tags: ["soul food", "poulet frit"],
   },
   {
@@ -520,7 +494,6 @@ const brands: Brand[] = [
     lat: 48.87721,
     lng: 2.37001,
     price: 1,
-    status: "teste",
     tags: ["soul food", "poulet frit"],
   },
   {
@@ -535,7 +508,6 @@ const brands: Brand[] = [
     lat: 48.88244,
     lng: 2.33339,
     price: 1,
-    status: "teste",
     tags: ["street food", "burger"],
   },
   {
@@ -550,7 +522,6 @@ const brands: Brand[] = [
     lat: 48.86304,
     lng: 2.34865,
     price: 1,
-    status: "teste",
     tags: ["street food", "msemen"],
     links: { website: "https://www.lakazdalerie.fr/" },
   },
@@ -566,7 +537,6 @@ const brands: Brand[] = [
     lat: 48.85395,
     lng: 2.3386,
     price: 2,
-    status: "teste",
     tags: ["raviolis", "fait main"],
   },
   {
@@ -581,7 +551,6 @@ const brands: Brand[] = [
     lat: 48.86768,
     lng: 2.34394,
     price: 1,
-    status: "teste",
     review: "Uniquement pour les cookies.",
     tags: ["cookies"],
     links: { website: "https://www.junkburgers.com/" },
@@ -612,7 +581,6 @@ const brands: Brand[] = [
     lat: 48.8533,
     lng: 2.33707,
     price: 1,
-    status: "teste",
     tags: ["glaces", "à emporter"],
     branches: [
       { id: "grom-96-rue-montorgueil", address: "96 Rue Montorgueil, 75002 Paris", arrondissement: 2, lat: 48.86608, lng: 2.3472 },
@@ -630,7 +598,6 @@ const brands: Brand[] = [
     lat: 48.88028,
     lng: 2.34133,
     price: 1,
-    status: "teste",
     tags: ["cookies", "goûter"],
     links: { website: "https://www.puffycookies.fr/" },
     branches: [
@@ -654,7 +621,6 @@ const brands: Brand[] = [
     lat: 48.83653,
     lng: 2.29634,
     price: 2,
-    status: "teste",
     tags: ["pastrami", "burger"],
     links: { website: "https://www.thesmokedmeat.fr/" },
     branches: [
@@ -673,7 +639,6 @@ const brands: Brand[] = [
     lat: 48.87045,
     lng: 2.348,
     price: 1,
-    status: "teste",
     tags: ["momos", "raviolis"],
     links: { website: "https://momo-house.fr/fr" },
     branches: [
@@ -692,7 +657,6 @@ const brands: Brand[] = [
     lat: 48.87392,
     lng: 2.34857,
     price: 1,
-    status: "teste",
     tags: ["kebab", "grillades"],
   },
   {
@@ -707,7 +671,6 @@ const brands: Brand[] = [
     lat: 48.87366,
     lng: 2.37053,
     price: 1,
-    status: "teste",
     tags: ["kebab", "grillades"],
   },
   {
@@ -722,7 +685,6 @@ const brands: Brand[] = [
     lat: 48.84239,
     lng: 2.34969,
     price: 2,
-    status: "teste",
     tags: ["burger"],
   },
   {
@@ -737,7 +699,6 @@ const brands: Brand[] = [
     lat: 48.86406,
     lng: 2.35035,
     price: 1,
-    status: "teste",
     tags: ["boulangerie", "pâtisserie", "viennoiseries"],
     links: { website: "https://www.boetmie.com/" },
     branches: [

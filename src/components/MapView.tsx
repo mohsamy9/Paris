@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import Map, { AttributionControl, Layer, Marker, Source, type MapMouseEvent, type MapRef } from "react-map-gl/mapbox";
 import type { Map as MapboxMap } from "mapbox-gl";
 import type { Place } from "../data/types";
+import type { Entries } from "../lib/account";
 import type { MyPosition } from "../lib/geo";
 import { BASEMAP, MAPBOX_TOKEN, MAP_FONT, MAP_STYLE } from "../lib/mapStyle";
 import type { Theme } from "../lib/theme";
@@ -18,6 +19,7 @@ const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: s
 type Props = {
   theme: Theme;
   places: Place[];
+  entries: Entries;
   selectedId: string | null;
   me: MyPosition | null;
   focusArr: number | null;
@@ -31,7 +33,7 @@ type Props = {
 };
 
 export const MapView = forwardRef<MapRef, Props>(function MapView(
-  { theme, places, selectedId, me, focusArr, pickingArr, pickingMe, onSelect, onPickArr, onPickMe, onBackgroundClick, onReady },
+  { theme, places, entries, selectedId, me, focusArr, pickingArr, pickingMe, onSelect, onPickArr, onPickMe, onBackgroundClick, onReady },
   ref,
 ) {
   const [zoom, setZoom] = useState(PARIS.zoom);
@@ -183,6 +185,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
         <Pin
           key={p.id}
           place={p}
+          entry={entries[p.brand]}
           selected={p.id === selectedId}
           dimmed={false}
           showLabel={zoom >= 14}

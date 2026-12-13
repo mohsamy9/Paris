@@ -23,7 +23,7 @@ export function BranchSwitcher({ place, branches, onSelect }: Props) {
         <p className="text-[12px] font-bold text-[var(--azzurro-text)] tabular-nums">
           Adresse {i + 1} sur {branches.length}
         </p>
-        <p className="truncate text-[14.5px] font-bold">
+        <p className="line-clamp-2 text-[14px] leading-tight font-bold">
           {street(place)}, {arrShort(place.arrondissement)}
         </p>
       </div>

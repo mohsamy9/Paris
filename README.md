@@ -1,8 +1,17 @@
 # Samy in Paris
 
-Notre carnet d’adresses à Paris : celles qu’on a testées et celles qu’on veut tester.
+Les adresses de Samy à Paris, toutes testées par lui, sur une carte.
 
 - `npm run dev` : développement
 - `npm run build` : build de production (déployé sur Vercel)
-- Les adresses sont dans `src/data/places.ts`.
-- L’ncienne version est dans `legacy/`.
+- Les adresses sont dans `src/data/places.ts`. L'avis de Samy : `review` (texte) et `rating` (note sur 10).
+- L'ancienne version est dans `legacy/`.
+
+## Comptes
+
+Un utilisateur choisit un pseudo unique ; le serveur lui donne un code pour se reconnecter ailleurs.
+`api/account.ts` garde favoris, testées, à tester et notes dans une base Redis (Upstash).
+
+Pour l'activer : Vercel, projet, onglet Storage, créer une base **Upstash for Redis** et la relier au projet
+(variables `KV_REST_API_URL` et `KV_REST_API_TOKEN`), puis redéployer.
+Sans base, les comptes restent sur l'appareil et s'enregistrent en ligne dès qu'elle existe.

@@ -8,7 +8,7 @@ export type Category = "restaurant" | "street-food" | "brunch" | "dessert" | "ca
 /** Type de cuisine : sert au filtre « Cuisine ». */
 export type Cuisine =
   | "turque" | "libanaise" | "maghrebine" | "africaine" | "indienne"
-  | "japonaise" | "coreenne" | "chinoise" | "thai" | "vietnamienne"
+  | "japonaise" | "coreenne" | "chinoise" | "thai" | "vietnamienne" | "tibetaine"
   | "italienne" | "americaine" | "mexicaine" | "francaise" | "sucre";
 
 export type HalalStatus = "certifie" | "declare" | "options" | "non" | "inconnu";

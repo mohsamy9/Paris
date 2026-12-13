@@ -26,6 +26,7 @@ export const CUISINES: Record<Cuisine, { label: string; hint: string }> = {
   chinoise: { label: "Chinoise", hint: "Nouilles, raviolis" },
   thai: { label: "Thaï", hint: "Pad thaï, curry vert" },
   vietnamienne: { label: "Vietnamienne", hint: "Phở, bò bún, bánh mì" },
+  tibetaine: { label: "Tibétaine & népalaise", hint: "Momos, thukpa" },
   italienne: { label: "Italienne", hint: "Pizza, pâtes" },
   americaine: { label: "Américaine", hint: "Burger, poulet frit" },
   mexicaine: { label: "Mexicaine", hint: "Tacos, burritos" },

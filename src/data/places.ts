@@ -712,6 +712,25 @@ const brands: Brand[] = [
       { id: "bo-et-mie-gare-montparnasse-17-boulevard-de-vaugirard", address: "Gare Montparnasse, 17 Boulevard de Vaugirard, 75015 Paris", arrondissement: 15, lat: 48.84144, lng: 2.31908 },
     ],
   },
+  {
+    id: "numidia",
+    name: "Numidia",
+    category: "restaurant",
+    halal: { status: "declare", note: "Viande annoncée 100 % halal par l’établissement, qui a sa propre boucherie." },
+    cuisine: "maghrebine",
+    specialty: "Gastronomie algérienne",
+    address: "126 Rue d’Avron, 75020 Paris",
+    arrondissement: 20,
+    lat: 48.85304,
+    lng: 2.40855,
+    price: 2,
+    tags: ["couscous", "tajines", "grillades"],
+    links: { website: "https://restaurantnumidia.fr/", instagram: "https://www.instagram.com/restaurant.numidia" },
+    branches: [
+      { id: "numidia-207-rue-du-faubourg-saint-martin", address: "207 Rue du Faubourg Saint-Martin, 75010 Paris", arrondissement: 10, lat: 48.88025, lng: 2.3639 },
+      { id: "numidia-7-boulevard-de-belleville", address: "7 Boulevard de Belleville, 75011 Paris", arrondissement: 11, lat: 48.86763, lng: 2.38207 },
+    ],
+  },
 ];
 
 /** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */

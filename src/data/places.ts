@@ -710,6 +710,21 @@ const brands: Brand[] = [
     status: "teste",
     tags: ["kebab", "grillades"],
   },
+  {
+    id: "il-etait-un-burger",
+    name: "Il était un burger",
+    category: "restaurant",
+    halal: { status: "declare", note: "Se présente comme halal. Un annuaire cite la certification AVS, à confirmer sur place." },
+    cuisine: "americaine",
+    specialty: "Burgers",
+    address: "78 Rue Mouffetard, 75005 Paris",
+    arrondissement: 5,
+    lat: 48.84239,
+    lng: 2.34969,
+    price: 2,
+    status: "teste",
+    tags: ["burger"],
+  },
 ];
 
 /** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */

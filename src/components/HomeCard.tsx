@@ -14,7 +14,7 @@ export function HomeCover() {
       <div className="absolute inset-0 bg-gradient-to-t from-[var(--nero)]/90 via-[var(--nero)]/25 to-transparent" />
       <div className="absolute right-4 bottom-3 left-4">
         <p className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em] text-white">Samy in Paris</p>
-        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Mes adresses à Paris, prends exemple, fils</p>
+        <p className="mt-1.5 text-[14px] font-semibold text-white/85">Mes adresses à Paris. Prends exemple fils</p>
       </div>
     </div>
   );

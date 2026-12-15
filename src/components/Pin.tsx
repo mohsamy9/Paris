@@ -2,7 +2,7 @@ import { Marker } from "react-map-gl/mapbox";
 import { Bookmark, Check, Heart } from "lucide-react";
 import type { Place } from "../data/types";
 import type { Entry } from "../lib/account";
-import { cat, isHalalCertified } from "../lib/categories";
+import { cat, halalBadge } from "../lib/categories";
 
 type Props = {
   place: Place;
@@ -16,7 +16,7 @@ type Props = {
 export function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Props) {
   const c = cat(place);
   const Icon = c.icon;
-  const halal = isHalalCertified(place);
+  const halal = halalBadge(place);
   // Une seule pastille personnelle, en haut à gauche : le cœur passe avant « à tester »
   const mine = entry?.like ? "like" : entry?.state === "a-tester" ? "todo" : null;
   return (
@@ -32,7 +32,7 @@ export function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Pro
     >
       <button
         type="button"
-        aria-label={`${place.name}, ${c.short}${halal ? ", halal certifié" : ""}${mine === "like" ? ", dans tes favoris" : mine ? ", à tester" : ""}`}
+        aria-label={`${place.name}, ${c.short}${halal === "certifie" ? ", halal certifié" : halal === "declare" ? ", halal déclaré" : ""}${mine === "like" ? ", dans tes favoris" : mine ? ", à tester" : ""}`}
         className="group relative flex cursor-pointer flex-col items-center transition-opacity duration-300"
         style={{ opacity: dimmed ? 0.3 : 1 }}
       >
@@ -67,7 +67,9 @@ export function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Pro
           {halal && (
             <span
               aria-hidden
-              className="absolute -top-1 -right-1.5 flex size-[17px] items-center justify-center rounded-full border-2 border-white bg-[var(--gold)] text-[var(--nero)]"
+              className={`absolute -top-1 -right-1.5 flex size-[17px] items-center justify-center rounded-full border-2 border-white ${
+                halal === "certifie" ? "bg-[var(--gold)] text-[var(--nero)]" : "bg-[var(--azzurro)] text-white"
+              }`}
             >
               <Check size={10} strokeWidth={4} />
             </span>

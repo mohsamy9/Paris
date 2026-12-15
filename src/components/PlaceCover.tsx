@@ -1,6 +1,6 @@
 import { PHOTOS } from "../data/photos";
 import type { Place } from "../data/types";
-import { HalalIcon, cat, isHalalCertified } from "../lib/categories";
+import { HalalIcon, cat, halalBadge } from "../lib/categories";
 import { arrShort } from "../lib/utils";
 
 type Props = { place: Place; className?: string; size?: "sm" | "md" | "lg" };
@@ -13,7 +13,7 @@ export function PlaceCover({ place, className = "", size = "md" }: Props) {
   const c = cat(place);
   const Icon = c.icon;
   const photo = place.photo ?? (PHOTOS[place.brand] && `/photos/${place.brand}${size === "sm" ? "-s" : ""}.webp`);
-  const halal = isHalalCertified(place);
+  const halal = halalBadge(place);
   const big = { sm: 34, md: 92, lg: 130 }[size];
   const num = { sm: "text-[0px]", md: "text-[44px]", lg: "text-[64px]" }[size];
 
@@ -49,10 +49,11 @@ export function PlaceCover({ place, className = "", size = "md" }: Props) {
       )}
       {halal && (
         <span
-          className={`absolute flex items-center gap-1 rounded-full bg-[var(--gold)] font-bold text-[var(--nero)] ${
-            size === "sm" ? "top-0.5 right-0.5 p-0.5" : "top-2 left-2 px-2 py-0.5 text-[11px]"
-          }`}
-          aria-label="Halal certifié"
+          className={`absolute flex items-center gap-1 rounded-full font-bold ${
+            halal === "certifie" ? "bg-[var(--gold)] text-[var(--nero)]" : "bg-[var(--azzurro)] text-white ring-1 ring-white/80"
+          } ${size === "sm" ? "top-0.5 right-0.5 p-0.5" : "top-2 left-2 px-2 py-0.5 text-[11px]"}`}
+          aria-label={halal === "certifie" ? "Halal certifié" : "Halal déclaré"}
+          title={halal === "certifie" ? "Halal certifié" : "Halal déclaré par l’établissement"}
         >
           <HalalIcon size={size === "sm" ? 11 : 12} strokeWidth={2.8} aria-hidden />
           {size !== "sm" && "Halal"}

@@ -46,5 +46,12 @@ export const HalalIcon = BadgeCheck;
 export const cat = (p: Place) => CATEGORIES[p.category];
 export const isHalalCertified = (p: Place) => p.halal.status === "certifie";
 
-/** Annoncé halal, sans certification connue : mention dans la fiche, mais ni pastille ni filtre. */
+/** Annoncé halal, sans certification connue (toute la carte ou une partie) : mention dans la fiche. */
 export const isHalalDeclared = (p: Place) => p.halal.status === "declare" || p.halal.status === "options";
+
+/**
+ * Pastille sur la photo : jaune si certifié, bleue si toute la carte est annoncée halal.
+ * Rien quand seule une partie de la carte l'est ("options"), pour ne pas laisser croire que tout l'est.
+ */
+export const halalBadge = (p: Place): "certifie" | "declare" | null =>
+  p.halal.status === "certifie" ? "certifie" : p.halal.status === "declare" ? "declare" : null;

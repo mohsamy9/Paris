@@ -8,6 +8,13 @@ Les adresses de Samy à Paris, toutes testées par lui, sur une carte.
 - Les photos (sites officiels des restaurants, ou illustrations libres) sont dans `public/photos/`, leurs crédits dans `src/data/photos.ts`. Pour une photo de Samy : champ `photo` dans `places.ts`.
 - L'ancienne version est dans `legacy/`.
 
+## Application (PWA)
+
+Le site s'installe sur l'écran d'accueil : sur iPhone, Safari, Partager, « Sur l'écran d'accueil » ; sur Android, Chrome propose « Installer ».
+- `public/manifest.webmanifest` : nom, couleurs, icônes (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, tirées de `logo.png`).
+- `public/sw.js` : garde l'app, les photos et les quartiers pour un usage sans connexion (pas les comptes, ni les tuiles Mapbox).
+  Il n'est actif qu'en production (`npm run build && npx vite preview`). Pour forcer le vidage des anciens caches : changer `VERSION`.
+
 ## Comptes
 
 Un utilisateur choisit un pseudo unique et le code qui lui servira à se reconnecter ailleurs (modifiable dans son profil).

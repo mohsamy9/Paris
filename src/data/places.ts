@@ -1055,6 +1055,25 @@ const brands: Brand[] = [
     tags: ["ramen", "gyoza", "sans réservation"],
     links: { website: "https://kintarogroup.com/toritori-ramen/" },
   },
+  {
+    id: "kuma",
+    name: "Kuma",
+    category: "restaurant",
+    halal: { status: "inconnu" },
+    cuisine: "japonaise",
+    specialty: "Curry japonais et donburi",
+    address: "5 Rue des Écouffes, 75004 Paris",
+    arrondissement: 4,
+    lat: 48.85654,
+    lng: 2.35831,
+    price: 2,
+    priceNote: "Environ 12 à 20 € par personne",
+    tags: ["curry", "donburi", "comptoir"],
+    links: { instagram: "https://www.instagram.com/kumaparis/" },
+    branches: [
+      { id: "kuma-8-rue-cadet", address: "8 Rue Cadet, 75009 Paris", arrondissement: 9, lat: 48.87449, lng: 2.34273 },
+    ],
+  },
 ];
 
 /** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */

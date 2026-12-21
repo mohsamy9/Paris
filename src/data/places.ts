@@ -1039,6 +1039,22 @@ const brands: Brand[] = [
     tags: ["kebab", "historique"],
     links: { website: "https://www.lecristal1981.fr" },
   },
+  {
+    id: "toritori",
+    name: "Toritori Ramen",
+    category: "restaurant",
+    halal: { status: "options", note: "Bouillon de poulet à base de viande halal, selon son fondateur. Sans certification connue, alcool à la carte." },
+    cuisine: "japonaise",
+    specialty: "Ramen au bouillon de poulet crémeux (paitan)",
+    address: "2 Rue Chérubini, 75002 Paris",
+    arrondissement: 2,
+    lat: 48.86778,
+    lng: 2.3368,
+    price: 2,
+    priceNote: "Ramen de 15 à 18 €",
+    tags: ["ramen", "gyoza", "sans réservation"],
+    links: { website: "https://kintarogroup.com/toritori-ramen/" },
+  },
 ];
 
 /** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */

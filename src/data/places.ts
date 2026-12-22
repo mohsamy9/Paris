@@ -1074,6 +1074,22 @@ const brands: Brand[] = [
       { id: "kuma-8-rue-cadet", address: "8 Rue Cadet, 75009 Paris", arrondissement: 9, lat: 48.87449, lng: 2.34273 },
     ],
   },
+  {
+    id: "hevi",
+    name: "Hêvî",
+    category: "street-food",
+    halal: { status: "declare", note: "Annoncé halal par l’établissement, sans certification connue." },
+    cuisine: "turque",
+    specialty: "Kebab chèvre miel, grillades kurdes",
+    address: "168 Boulevard Vincent Auriol, 75013 Paris",
+    arrondissement: 13,
+    lat: 48.83184,
+    lng: 2.35809,
+    price: 1,
+    review: "Je recommande le kebab chèvre miel.",
+    tags: ["kebab", "chèvre miel", "grillades"],
+    links: { website: "https://hevi-restaurant.fr/" },
+  },
 ];
 
 /** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */

@@ -72,4 +72,5 @@ export const PHOTOS: Record<string, PhotoCredit> = {
   "toritori": { by: "Toritori Ramen", url: "https://kintarogroup.com/toritori-ramen/" },
   "kuma": { by: "CurryTime7-24", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Curry_House_menchi_katsu_carry_with_onion_rings.jpg" },
   "hevi": { by: "Hêvî", url: "https://hevi-restaurant.fr/" },
+  "glace-room": { by: "Glace Room", url: "https://www.glaceroom.com/" },
 };

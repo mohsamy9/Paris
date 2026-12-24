@@ -1090,6 +1090,21 @@ const brands: Brand[] = [
     tags: ["kebab", "chèvre miel", "grillades"],
     links: { website: "https://hevi-restaurant.fr/" },
   },
+  {
+    id: "glace-room",
+    name: "Glace Room",
+    category: "dessert",
+    halal: { status: "inconnu" },
+    cuisine: "sucre",
+    specialty: "Glaces et sorbets, crêpes, gaufres",
+    address: "4 Rue de la Roquette, 75011 Paris",
+    arrondissement: 11,
+    lat: 48.85339,
+    lng: 2.37053,
+    price: 1,
+    tags: ["glaces", "crêpes", "gaufres"],
+    links: { website: "https://www.glaceroom.com/", instagram: "https://www.instagram.com/glaceroomfrance/" },
+  },
 ];
 
 /** Une entrée par boutique : les autres adresses d'une enseigne reprennent sa fiche (halal, avis, prix…). */

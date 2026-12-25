@@ -10,6 +10,8 @@ import { PARIS } from "../lib/utils";
 import { Pin } from "./Pin";
 
 const NONE = -1;
+/** Zoom à partir duquel les noms des adresses s'affichent sous les pins. */
+const LABEL_ZOOM = 14;
 
 const COLORS: Record<Theme, { blue: string; veil: string; label: string; halo: string }> = {
   dark: { blue: "#3434ff", veil: "#07071a", label: "#e2e2ff", halo: "#07071a" },
@@ -36,7 +38,8 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
   { theme, places, entries, selectedId, me, focusArr, pickingArr, pickingMe, onSelect, onPickArr, onPickMe, onBackgroundClick, onReady },
   ref,
 ) {
-  const [zoom, setZoom] = useState(PARIS.zoom);
+  // Un booléen plutôt que le zoom : les pins ne sont recalculés qu'au passage du seuil, pas à chaque image
+  const [showLabels, setShowLabels] = useState(PARIS.zoom >= LABEL_ZOOM);
   const mapInstance = useRef<MapboxMap | null>(null);
 
   // Applique les réglages du fond (jour / nuit nerazzurra) sans recharger la carte
@@ -112,7 +115,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
         applyTheme(e.target, theme);
         onReady?.();
       }}
-      onZoom={(e) => setZoom(e.viewState.zoom)}
+      onZoom={(e) => setShowLabels(e.viewState.zoom >= LABEL_ZOOM)}
       onClick={onClick}
     >
       {/* Crédits Mapbox et OpenStreetMap : obligatoires, repliés derrière le bouton (i) */}
@@ -188,7 +191,7 @@ export const MapView = forwardRef<MapRef, Props>(function MapView(
           entry={entries[p.brand]}
           selected={p.id === selectedId}
           dimmed={false}
-          showLabel={zoom >= 14}
+          showLabel={showLabels}
           onSelect={onSelect}
         />
       ))}

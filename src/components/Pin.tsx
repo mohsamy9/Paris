@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Marker } from "react-map-gl/mapbox";
 import { Bookmark, Check, Heart } from "lucide-react";
 import type { Place } from "../data/types";
@@ -13,7 +14,7 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-export function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Props) {
+export const Pin = memo(function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Props) {
   const c = cat(place);
   const Icon = c.icon;
   const halal = halalBadge(place);
@@ -90,4 +91,4 @@ export function Pin({ place, entry, selected, dimmed, showLabel, onSelect }: Pro
       </button>
     </Marker>
   );
-}
+});
